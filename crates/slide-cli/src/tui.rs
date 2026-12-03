@@ -305,6 +305,7 @@ struct App {
     args: TuiArgs,
     worker: Option<Option<std::process::ExitStatus>>,
     log_path: Option<PathBuf>,
+    out_path: Option<PathBuf>,
     startup: String,
     quit_confirm: bool,
     row: usize,
@@ -519,11 +520,12 @@ impl App {
         } else {
             (None, None)
         };
-        let config_summary = args.config.as_deref().map(config_file_lines);
+        let (config_summary, out_path) = args.config.as_deref().map(config_file_details).unzip();
         Ok(Self {
             args,
             worker: None,
             log_path: None,
+            out_path: out_path.flatten(),
             startup: "Read-only viewer; external process status unknown".into(),
             quit_confirm: false,
             row: 0,
@@ -1000,11 +1002,20 @@ impl App {
         }
         self.row_count.set(0);
         self.viewport.set(1);
+        let results = match self.worker {
+            Some(Some(status)) if status.success() && self.tab == Tab::Overview => self
+                .out_path
+                .as_ref()
+                .map(|p| format!("Results: {}", p.display())),
+            _ => None,
+        };
         let layout = Layout::default()
             .direction(Direction::Vertical)
             .constraints([
                 Constraint::Length(3),
-                Constraint::Length(if self.worker.is_some() {
+                Constraint::Length(if results.is_some() {
+                    4
+                } else if self.worker.is_some() {
                     3
                 } else if self
                     .data
@@ -1082,7 +1093,9 @@ impl App {
             format!("Feature labels/data: {error}; IDs retained")
         });
         frame.render_widget(
-            Paragraph::new(if frame.area().height < 25 {
+            Paragraph::new(if let Some(results) = results {
+                format!("{message}\n{results}\n{log}")
+            } else if frame.area().height < 25 {
                 format!("{message}\n{log}")
             } else {
                 if self.worker.is_none() {
@@ -3925,7 +3938,7 @@ fn compute_factor_rankings(
     Ok(rankings)
 }
 
-fn config_file_lines(path: &Path) -> Vec<String> {
+fn config_file_details(path: &Path) -> (Vec<String>, Option<PathBuf>) {
     match read_yaml::<serde_yaml::Value>(path) {
         Ok(yaml) => {
             let mut lines = vec![format!("Config: {}", path.display())];
@@ -3934,9 +3947,15 @@ fn config_file_lines(path: &Path) -> Vec<String> {
                     lines.push(format!("{key}: {}", yaml_value_string(value)));
                 }
             }
-            lines
+            let out_path = yaml_get(&yaml, "out_path")
+                .and_then(|value| value.as_str())
+                .map(PathBuf::from);
+            (lines, out_path)
         }
-        Err(error) => vec![format!("Config: {} (unavailable: {error})", path.display())],
+        Err(error) => (
+            vec![format!("Config: {} (unavailable: {error})", path.display())],
+            None,
+        ),
     }
 }
 
@@ -3945,7 +3964,7 @@ fn build_config_lines(
     config_path: Option<&Path>,
 ) -> Result<Vec<String>> {
     let mut lines = config_path
-        .map(config_file_lines)
+        .map(|path| config_file_details(path).0)
         .unwrap_or_else(|| vec!["Config: not supplied (checkpoint settings loaded)".to_owned()]);
     lines.push(format!(
         "Grid: {} delta x {} lambda = {} evaluations (checkpoint)",
@@ -5519,11 +5538,19 @@ mod tests {
     fn worker_status_and_grid_status_are_independent() {
         use std::os::unix::process::ExitStatusExt;
         let mut app = fixture_app("../../tests/test_config_checkpoint.json");
+        let config = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/test_config.yaml");
+        let (_, out_path) = super::config_file_details(&config);
+        app.out_path = out_path;
+        let results = "Results: tests/test_outputs";
+        assert!(!render_text(&app, 140, 45).contains(results));
+        app.worker = Some(None);
+        assert!(!render_text(&app, 140, 45).contains(results));
         app.worker = Some(Some(std::process::ExitStatus::from_raw(256)));
         app.log_path = Some("worker.log".into());
         let text = render_text(&app, 140, 45);
         assert!(text.contains("pipeline FAILED"));
         assert!(text.contains("worker.log"));
+        assert!(!text.contains(results));
         render_text(&app, 80, 24);
         render_text(&app, 60, 20);
         assert!(!text.contains("status: complete"));
@@ -5538,8 +5565,14 @@ mod tests {
         assert!(render_text(&app, 140, 45).contains("grid incomplete"));
         render_text(&app, 80, 24);
         render_text(&app, 60, 20);
+        app.data.as_mut().unwrap().total_grid_points -= 1;
         app.worker = Some(Some(std::process::ExitStatus::from_raw(0)));
         assert!(app.execution_status().contains("pipeline succeeded"));
+        for (width, height) in [(140, 45), (80, 24), (60, 20)] {
+            assert!(render_text(&app, width, height).contains(results));
+        }
+        app.out_path = None;
+        assert!(!render_text(&app, 140, 45).contains("Results:"));
         assert!(app.quit_key(super::KeyCode::Char('q')));
         for (width, height) in [(80, 24), (60, 20), (20, 8), (1, 1)] {
             render_text(&app, width, height);
