@@ -133,6 +133,10 @@ fn run_with_tui(args: run::RunArgs) -> Result<()> {
     // Spawn the pipeline as a separate child process so it doesn't share
     // CPU with the TUI and its stderr doesn't corrupt the terminal.
     let exe = std::env::current_exe().context("failed to locate current executable")?;
+    if let Some(parent) = log_path.parent() {
+        std::fs::create_dir_all(parent)
+            .with_context(|| format!("failed to create log directory: {}", parent.display()))?;
+    }
     let log_file = std::fs::File::create(&log_path)
         .with_context(|| format!("failed to create log file: {}", log_path.display()))?;
     let log_err = log_file

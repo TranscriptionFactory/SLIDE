@@ -5,48 +5,32 @@ dashboard (TUI) for monitoring SLIDE pipeline runs in real time. It reads checkp
 optimization and renders live-updating views of LOVE factor creation, SLIDE
 knockoff selection, factor diagnostics, and more.
 
----
+## First run
 
-# Fast Example
-Clone the repository
-```bash
-git clone https://github.com/TranscriptionFactory/SLIDE.git
-```
-From the project repository:
-```bash
-cargo build --release && ./target/release/slide run --tui \
-  --config tests/test_config_quick.yaml \
-  --checkpoint tests/test_config_checkpoint.json
-```
-
-> The Cargo package is named `slide-rs`, but the built binary is `slide`.
-> The path is `target/release/slide`, not `target/release/slide-rs`.
-
-
-
-
-
-## Building
-
-From the repo root:
+Follow the [Rust installation](../README.md#rust-installation) and save
+[`rust-quick.yaml`](../README.md#rust-usage) in the repository root. Start the
+dashboard there:
 
 ```bash
-cargo build --release
+pixi run --locked -e rust ./target/release/slide run --tui --config rust-quick.yaml --checkpoint out/checkpoint.json
 ```
 
-The binary lands at `target/release/slide`.
+For a batch job, omit `--tui` rather than running both modes. After the run,
+open `out/rust-quick/summary_table.csv` or inspect the dashboard again:
 
-> Requires OpenBLAS headers on the system. On the CRC cluster, load the
-> appropriate module first (e.g. `module load openblas`).
+```bash
+pixi run --locked -e rust ./target/release/slide view --config rust-quick.yaml --checkpoint out/checkpoint.json --no-follow
+```
 
----
+The remaining examples abbreviate the launch command. For Pixi source builds,
+run them in `pixi shell -e rust` so the binary can find its native libraries.
 
 ## Four Ways to Use It
 
 Migration: replace `slide monitor` with `slide run --tui`, and `slide tui` with
 `slide view`. The old subcommands are no longer accepted.
 
-### 1. `run --tui` — Run pipeline + TUI together (recommended)
+### 1. `run --tui` — Run pipeline + TUI together (interactive)
 
 Launches the SLIDE optimization as a child process and opens the TUI on top.
 The pipeline's stdout/stderr are redirected to a `.log` file next to the
@@ -61,7 +45,7 @@ checkpoint. The TUI polls the checkpoint file and updates as results arrive.
 Press `q` to request exit. While the owned worker is active, confirm with `y`
 or Enter to stop it; any other key cancels. Quitting `view` never stops a job.
 
-### 2. `run` — Pipeline only (headless)
+### 2. `run` — Pipeline only (headless alternative)
 
 Runs optimization and writes checkpoint JSON, no TUI. Useful for batch/SLURM
 jobs where you attach the TUI separately.

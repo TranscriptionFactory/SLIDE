@@ -149,17 +149,18 @@ knockoff_backend: rust
 ```
 
 The ten iterations are for a quick demonstration, not a scientific analysis.
-Run from the repository root using Pixi:
+From the repository root, start the pipeline with the live dashboard:
 
 ```bash
-# Pipeline only (headless; good for batch jobs)
-pixi run --locked -e rust ./target/release/slide run --config rust-quick.yaml --checkpoint out/checkpoint.json
-
-# Pipeline and live dashboard together
 pixi run --locked -e rust ./target/release/slide run --tui --config rust-quick.yaml --checkpoint out/checkpoint.json
+```
 
-# Read-only dashboard for a running or completed job
-pixi run --locked -e rust ./target/release/slide view --config rust-quick.yaml --checkpoint out/checkpoint.json
+For a headless batch job, omit `--tui`. Run one mode, not both: the export
+directory must be new. After the run finishes, reopen its dashboard without
+recomputing:
+
+```bash
+pixi run --locked -e rust ./target/release/slide view --config rust-quick.yaml --checkpoint out/checkpoint.json --no-follow
 ```
 
 For a fixed full-data fit, use [`slide fit`](docs/native-full-fit.md). It defaults
@@ -196,7 +197,9 @@ after each grid cell. You can resume an interrupted run from that checkpoint.
 Set optional `out_path` to export result tables and plots after the pipeline.
 Without it, Rust retains checkpoint-only execution. Use a fresh output path:
 Rust refuses existing result directories rather than mixing old and new plots.
-An export failure does not remove the completed checkpoint.
+Start with `out/rust-quick/summary_table.csv`. Each `<delta>_<lambda>_out/`
+subdirectory contains that parameter pair’s selected factors and plots.
+The checkpoint at `out/checkpoint.json` is for resume and the dashboard. An export failure does not remove the completed checkpoint.
 
 ### Python usage
 
