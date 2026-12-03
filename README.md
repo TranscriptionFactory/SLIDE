@@ -338,13 +338,11 @@ Python also exports network plots and pickled state; Rust retains checkpoints.
 
 ## Benchmarks
 
-The current benchmark overview presents the **120 successful CD4 fits** from the
-[CD4 full-fitting comparison](benchmarks/results/2026-11-09_cd4-qr-controls/README.md): ten seeds per backend, four delta/lambda settings, and native
-Rust, native Python and checked-in R. Each fit uses **1,000 knockoff-selection
-draws**, four workers and one BLAS thread per worker, plus sampleCV with 500
-holdouts (K=4). All 120 CD4 sampleCV scores are defined. **Final CV is excluded.**
-SSc remains in the saved campaign as a diagnostic dataset, not a headline
-benchmark target: it has only 24 observations for 88–172 estimated factors.
+The [CD4 benchmark](benchmarks/results/2026-11-09_cd4-qr-controls/README.md)
+compares R, Python and Rust on one dataset. All 120 fits completed: ten seeds
+for each of four delta/lambda settings per backend. Each fit used 1,000
+knockoff draws, four workers, one BLAS thread per worker and 500 sampleCV
+holdouts (K=4). All fits returned a sampleCV score. The benchmark excludes final CV.
 
 ### Runtime
 
@@ -421,8 +419,7 @@ does not demonstrate an effect from the retry fix. Selection draws and seed
 counts also differ from earlier campaigns. The full-fitting report retains
 screening-score denominators and limits; sampleCV is not nested validation.
 
-[Historical five-backend and R-knockoff-hybrid comparisons](benchmarks/README.md#r-knockoff-hybrid-comparisons)
-remain separate from these native-backend results.
+See [benchmark methods and historical comparisons](benchmarks/README.md) for other datasets and backend configurations.
 
 ## Development
 

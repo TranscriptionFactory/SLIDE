@@ -57,11 +57,6 @@ solver comparisons. Node/system variation remains.
 [Per-cell medians, distributions and memory limits](results/2026-11-09_cd4-qr-controls/README.md#runtime-and-memory)
 retain the measurement details; do not pool these with October timings.
 
-SSc is retained in the saved campaign for diagnostics, not as a headline
-benchmark target: it has 24 observations and 88–172 estimated factors, versus
-2,482 observations and 36–39 factors for CD4. The saved campaign report preserves
-both datasets; the current presentation uses CD4 only.
-
 ### Historical capacity and runtime measurements
 
 The October measurements below use frozen source `4b32111` with profiling enabled.
@@ -195,6 +190,12 @@ see the [replicate report](results/2026-10-16_backend-replicates/README.md)
 for details.
 
 ### Interpretation limits
+
+Use SSc as a small-sample diagnostic: all four settings yielded more factors
+than observations (88–172 factors, 24 observations). The
+[saved comparison](results/2026-11-02_ssc-cd4-retry-benchmarks/analysis/2026-11-02_full-fit-report/README.md)
+shows that selections varied even across R runs. It does not establish that
+sample size alone explains the differences between backends.
 
 The October SSc comparisons preserved positional pairing without verifying
 biological sample identity. The current campaign uses the user-confirmed
