@@ -165,10 +165,11 @@ test-command = 'python -m pytest -p no:cacheprovider -c "{project}/tests/pytest.
 [tool.cibuildwheel.linux]
 archs = ["x86_64"]
 manylinux-x86_64-image = "manylinux_2_28"
-before-all = "mkdir -p /project/.tmpfiles && yum install -y openblas-devel lapack-devel"
-environment = { TMPDIR = "/project/.tmpfiles", TMP = "/project/.tmpfiles", TEMP = "/project/.tmpfiles", OPENBLAS_NUM_THREADS = "1", SLIDE_TEST_INSTALLED = "1" }
-# auditwheel bundles the BLAS/Fortran libraries and checks the glibc baseline.
-repair-wheel-command = "auditwheel repair --plat manylinux_2_28_x86_64 -w {dest_dir} {wheel}"
+before-all = "mkdir -p /project/.scratch && yum install -y openblas-devel lapack-devel"
+# Keep source locations in C assertions without exposing absolute build paths.
+environment = { TMPDIR = "/project/.scratch", TMP = "/project/.scratch", TEMP = "/project/.scratch", OPENBLAS_NUM_THREADS = "1", SLIDE_TEST_INSTALLED = "1", CFLAGS = "-fmacro-prefix-map=/project=. -fmacro-prefix-map=/opt=." }
+# auditwheel bundles and strips native libraries and checks the glibc baseline.
+repair-wheel-command = "auditwheel repair --strip --plat manylinux_2_28_x86_64 -w {dest_dir} {wheel}"
 
 [tool.cibuildwheel.macos]
 # CI selects one native architecture per runner; do not build universal2 wheels.
