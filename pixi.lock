@@ -12596,7 +12596,7 @@ packages:
 - pypi: ./
   name: slide-py
   version: 1.0.0
-  sha256: f4f44908ed6498c8fc269b0793b608fbd9078d54a2d20ca9ec8a3f9151fd904e
+  sha256: 799b8de0aa54a31ac445f98406477182b264c22c5ad97d4f0dc9c7236c7c8380
   requires_dist:
   - numpy>=1.20.0
   - scipy>=1.7.0
