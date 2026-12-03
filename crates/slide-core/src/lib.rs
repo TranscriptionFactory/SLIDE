@@ -940,7 +940,7 @@ pub fn save_optimize_slide_checkpoint(
     }
     let tmp = path.with_extension("json.tmp");
     let mut writer = BufWriter::new(File::create(&tmp)?);
-    serde_json::to_writer_pretty(&mut writer, checkpoint)?;
+    serde_json::to_writer(&mut writer, checkpoint)?;
     // Flush errors must prevent replacing the last complete checkpoint.
     writer.flush()?;
     drop(writer);
