@@ -88,29 +88,22 @@ reuse existing extension files.
 
 ## Candidate builds and installation
 
-The manual [Build candidates](.github/workflows/artifacts.yml) workflow makes
-candidate artifacts for verification. It does not publish to PyPI or create a
-GitHub Release. No portable artifact is verified yet. Once CI runs, download
-artifacts only from passing individual jobs and review their checks before installing. The current required matrix cannot complete because the
-Windows Python native build gate is intentionally blocked. Linux and macOS
-Python wheels and platform Rust archives can upload only when their own checks
-pass.
+Run [Build candidates](.github/workflows/artifacts.yml) with `target=linux`
+(the default) to build the Linux x86-64 candidate. It does not publish or
+create a GitHub Release. A candidate must pass all of these jobs:
 
-| Candidate artifact | Target | Contents |
-| --- | --- | --- |
-| `slide-py-linux-x86_64-cp39`, `slide-py-linux-x86_64-cp310`, `slide-py-linux-x86_64-cp311`, `slide-py-linux-x86_64-cp312` | Linux x86-64, CPython 3.9–3.12, manylinux_2_28 | One wheel per artifact. |
-| `slide-py-macos-arm64-cp39`, `slide-py-macos-arm64-cp310`, `slide-py-macos-arm64-cp311`, `slide-py-macos-arm64-cp312` | macOS 15+, arm64, CPython 3.9–3.12 | One wheel per artifact. |
-| `slide-py-macos-x86_64-cp39`, `slide-py-macos-x86_64-cp310`, `slide-py-macos-x86_64-cp311`, `slide-py-macos-x86_64-cp312` | macOS 15+, x86-64, CPython 3.9–3.12 | One wheel per artifact. |
-| `slide-py-sdist` | Source distribution | One `.tar.gz`; source build required. |
-| `slide-rs-linux-x86_64-glibc235` | Linux x86-64, glibc ≥2.35 | `slide-linux-x86_64.tar.gz`. |
-| `slide-rs-macos-arm64`, `slide-rs-macos-x86_64` | macOS 15+, separate native architectures | `slide-macos-arm64.tar.gz` or `slide-macos-x86_64.tar.gz`. |
-| `slide-rs-windows-x86_64` | Windows x86-64, MSVC | `slide-windows-x86_64.zip`. |
+| Required artifact(s) | What the job tests |
+| --- | --- |
+| `slide-py-linux-x86_64-{cp39,cp310,cp311,cp312}` | Four repaired manylinux_2_28 wheels, each installed on its own CPython version outside the checkout. |
+| `slide-py-sdist` | Source archive, native build inputs, isolated installation and solver tests. |
+| `slide-rs-linux-x86_64-glibc235` | Ubuntu 22.04 CLI archive, native library closure, relocated run, export and terminal smoke. |
+| `slide-rs-linux-x86_64-plot-review` | Rendered PNG and exported PDFs from the bundle test for a maintainer to inspect. |
+| `slide-r-source` | R source tarball built from the same revision and checked with `R CMD check --no-manual`. Review warnings even when the check exits zero. |
 
-No Windows Python wheel artifact is produced. Windows Rust uses a pinned
-LAPACK-enabled OpenBLAS provider; its native checks remain pending. macOS and
-Linux artifact jobs also await hosted native CI. These build and packaging
-checks do not establish backend equivalence or cross-platform numerical
-equivalence. Do not infer Linux ARM, Windows ARM, or universal2 support. WSL is not native Windows support. Server 2022 is the Windows CI target; a desktop minimum is unverified.
+Select `target=experimental` separately to exercise macOS and Windows. Windows
+Python stops at its native compiler/runtime gate. These runs cannot substitute
+for the Linux candidate. There is no Linux ARM or musl bundle. All Rust crates
+are private (`publish = false`); distribute the tested CLI bundle, not a crate.
 
 For a Python wheel, download the single artifact matching the OS, architecture,
 and CPython version, extract the artifact, then install its `.whl` file. Require
@@ -137,40 +130,41 @@ tar -xzf slide-linux-x86_64.tar.gz
 ./slide-linux-x86_64/slide --version
 ```
 
-On macOS use `tar -xzf` and the extracted directory's `slide` launcher. On
-Windows extract the ZIP and run `slide.cmd --version`. Keep each extracted
-directory intact. Archive users do not need a compiler or Rust toolchain.
+Keep the whole Rust directory together. Archive users do not need rustup or
+a compiler. The launcher sets the bundled font configuration.
 
----
+### Local validation and limits
 
-### Recorded validation status (2026-10-19)
+The Linux x86-64 Pixi quick starts used Python 3.11 and Rust 1.99.1.
+Both wrote `summary_table.csv`; the Rust test also exercised dashboard
+startup and reopening the completed checkpoint. Local Python artifact tests
+install the actual sdist or wheel outside the checkout and run DSDP, Gaussian
+and binomial glmnet, and the native pipeline. A local wheel built on RHEL 9
+does **not** qualify as a manylinux_2_28 release wheel.
 
-| Platform / version | Verification status |
-| --- | --- |
-| Linux x86-64, Python 3.11 | Local Pixi DSDP, Gaussian/binomial glmnet and native pipeline tests passed, as did the earlier source-to-wheel checks. Other matrix versions and repaired manylinux portability await CI. |
-| Linux x86-64, Rust | Local Rust 1.99.1 optimized build and Rust 1.88.0 all-target check passed. The Pixi-isolated Rust release build, pipeline/final-CV, PDF and Unix TUI smoke passed; native archive portability remains pending. |
-| macOS 15+, arm64 and x86-64 | Pixi and candidate recipes are configured; native install, build, relocation, runtime and plot checks await CI. |
-| Windows x86-64, Rust MSVC | Pixi and candidate recipe are configured; provider-backed native CI and runtime checks remain pending. Server 2022 is the CI target only. |
-| Windows, Python | Pixi is configured, but native source install and runtime checks remain pending. The Windows Python wheel build remains blocked on Flang availability and mixed C/Fortran runtime linking. |
-| Pitt CRC, RHEL 9 | Rust [setup wrapper](docs/rust-source-alternatives.md); Python development environment uses Pixi on Linux x86-64. |
+On this Linux host the Rust bundle also ran in a separate Ubuntu 22.04
+userspace with no system BLAS or Cairo. The relocated launcher completed the
+fixture, exported PDFs with embedded fonts and opened the dashboard in a PTY.
+This tests the archive on glibc 2.35, not a hosted release or other platforms.
 
-The full local Pixi Rust test suite did not complete: the committed HIV parity
-fixture exceeded the allotted check time. No test failure was observed; the
-successful build and smoke tests above do not imply a full-suite pass.
+The R 4.4.0 package check on Linux reported four warnings and one note,
+including unused call arguments, dependency references and Rd documentation
+problems. The source tarball excludes repository examples, datasets and
+vignettes that depend on checkout-specific paths. This is not a clean CRAN check.
 
-Python metadata permits Python ≥3.9; this does not establish support beyond the
-tested or proposed CPython 3.9–3.12 matrix.
+Only a successful hosted Linux candidate run qualifies for promotion. Neither
+local smoke tests nor the saved CD4 benchmark validate other interpreters,
+platforms, or statistical equivalence. macOS and Windows remain experimental.
 
 ## Publishing Python releases
 
-`.github/workflows/publish.yml` promotes artifacts from a selected successful
-candidate run; it does not rebuild them. The operator supplies `candidate_run_id`.
-Validation requires a successful candidate run on the current `main` revision
-with the required artifact set. The workflow defaults to validation only.
-The manual inputs are `candidate_run_id`, `publish` (default `false`),
-`redistribution_approved` and `runtime_visual_approved` (both default `false`).
-Publication also requires both approval inputs, the `pypi` environment gate,
-and PyPI Trusted Publishing.
+[Promotion](.github/workflows/publish.yml) takes `candidate_run_id` and
+defaults to validation only. It requires the successful manual Linux build
+from this repository on the **exact current `main` commit**. Every artifact
+in the table above must be present, unexpired and from that run and SHA.
+Only the four Python wheels and the sdist enter the PyPI upload; promotion
+does not rebuild, publish R, or create a Rust release. If `main` moves, make
+and review a new candidate.
 
 Before release, choose an unused distribution version and keep `pyproject.toml`
 and `src/slide_py/__init__.py` consistent. Do not publish the current `1.0.0`
@@ -188,13 +182,13 @@ The workflow names the `pypi` environment, but repository reviewer/branch
 protections and the PyPI Trusted Publisher have not been verified. Confirm those
 operator settings before enabling publication.
 
-After user-approved integration, dispatch `artifacts.yml` on `main`, inspect the
-successful run, then dispatch `publish.yml` with its run ID and `publish=false`
-for validation. Promotion accepts only a successful candidate run on the current
-main revision and reuses the exact tested artifacts. Publication remains blocked
-until native, runtime/visual, and qualified redistribution reviews pass, the
-user approves release, and the operator verifies PyPI/GitHub approvals. The
-workflow does not create a Rust GitHub Release or publish Rust archives.
+After approved integration and permission to dispatch, run the candidate on
+`main`. Inspect its logs, the R check diagnostics and the actual Rust plot
+previews. Validate its run ID with `publish=false`. Do not set `publish=true`
+until the release owner approves the version, the qualified redistribution
+review, runtime/terminal/visual review, and the operator settings above.
+The two approval inputs default to false. Before uploading, the publish job
+checks `main` again after the `pypi` environment gate.
 
 See the [PyPA publishing guide](https://packaging.python.org/en/latest/guides/publishing-package-distribution-releases-using-github-actions-ci-cd-workflows/)
 and [GitHub environment documentation](https://docs.github.com/en/actions/deployment/targeting-different-environments/managing-environments-for-deployment).
@@ -220,15 +214,15 @@ and [GitHub environment documentation](https://docs.github.com/en/actions/deploy
   repair and testing before that workflow is advertised.
 
 ```bash
-gh workflow run artifacts.yml --ref main
+gh workflow run artifacts.yml --ref main -f target=linux
 gh workflow run publish.yml --ref main -f candidate_run_id=RUN_ID -f publish=false
 # Publication only after the stated gates and explicit user approval:
 gh workflow run publish.yml --ref main -f candidate_run_id=RUN_ID \
   -f publish=true -f redistribution_approved=true -f runtime_visual_approved=true
 ```
 
-Checkpoint-error reporting and narrow-terminal rendering have regression tests;
-live-terminal usability remains unverified.
+A scripted terminal smoke covers startup, rendering and quit. A maintainer
+still needs to inspect the dashboard and the release plots.
 
 ## Running the pipeline
 
@@ -267,6 +261,15 @@ Results are checkpointed after each (delta, lambda) evaluation. Restarting with 
 ---
 
 ## Running tests
+
+With the locked Pixi environments:
+
+```bash
+pixi run --locked -e rust test
+pixi run --locked -e rust check
+pixi install --locked -e dev
+pixi run --locked -e dev test
+```
 
 ```bash
 # Rust unit + integration tests:

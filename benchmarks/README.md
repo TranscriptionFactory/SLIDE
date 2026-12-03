@@ -1,8 +1,8 @@
 # Backend benchmarks
 
 Compare runtime, memory use, and factor selection across R, Python, and Rust.
-The [repository README](../README.md#benchmarks) contains the concise runtime
-and heatmap overview; this page retains measurement and reproduction details.
+The [repository README](../README.md#benchmarks) summarizes CD4 runtime
+and selection; this page retains measurement and reproduction details.
 The saved results describe specific source revisions and configurations; they
 do not establish backend equivalence.
 
@@ -152,7 +152,7 @@ Mean cross-run Jaccard averages all 100 combinations of ten runs from two arms.
 Those pairs reuse runs; they are neither 100 independent observations nor
 paired-seed comparisons. Ten repeats do not establish equivalence.
 
-See the [repository README](../README.md#latent-factor-selection-and-repeat-overlap)
+See the [CD4 selection results](results/2026-11-09_cd4-qr-controls/README.md#selected-factors)
 for selection-frequency and overall overlap heatmaps.
 
 ### R-knockoff hybrid comparisons

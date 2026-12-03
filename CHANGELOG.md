@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Test Linux x86-64 candidates as installed artifacts: Python distributions,
+  the Rust CLI archive, and the R source tarball. No production release or
+  crates.io publication is recorded here.
+- Keep checkout-only datasets and vignettes out of the R tarball. Remove
+  private debug outputs and load the sequential foreach operator when needed.
+- Write compact Rust checkpoints, create first-run dashboard log directories,
+  and show the result path when the worker succeeds.
 - Use fresh knockoff draws for Rust/Python full-fit marginal size-cap retries.
   Reserve separate marginal and interaction retry seed ranges; first-pass
   seeds stay unchanged, while seeded outputs after a size-cap retry can change.
@@ -16,8 +23,6 @@
   preserve separate full-data and holdout model provenance.
 - Align downstream optimizer defaults (`spec=0.1`, 1000 knockoff iterations),
   screening aliases and full-fit marginal block sizing. LOVE is unchanged.
-
-## Unreleased
 
 - Breaking Rust CLI change: replace `slide monitor` with `slide run --tui`
   and `slide tui` with `slide view`; the old names are rejected, not aliases.
@@ -36,10 +41,10 @@
   summary column to `Control_Performance` and retain full random-control samples.
 - Show initial checkpoint loading errors in the TUI and test narrow layouts.
 
-## 1.0.0 — 2026-10-13
+## Development snapshot (2026-10-13)
 
-First production release of the Rust `slide` CLI/TUI and the Python
-`loveslide` package. Both are versioned 1.0.0.
+The following notes describe the 1.0.0 source snapshot with the former
+`loveslide` package and CLI names.
 
 ### Rust (`slide`)
 - `slide --version`; `-v/--verbose` shows per-stage timing (library output now goes through `log`).

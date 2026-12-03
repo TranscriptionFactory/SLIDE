@@ -28,31 +28,19 @@ Choose an implementation: [R](#r-installation) · [Python](#python-installation)
 
 ### Source checkout and platform coverage
 
-Pixi is the preferred source-build environment on Linux x86-64, macOS 15+
-(arm64 or x86-64), and native Windows x86-64. Install [Pixi](https://pixi.sh/latest/)
-for Python or Rust. Pixi uses the locked Python 3.11 default environment for native Python work and the isolated `rust`
-environment for Rust builds. See the platform status below before installing.
-
-#### Prerequisites
-
-- Linux x86-64: Pixi.
-- macOS 15+ (Intel or Apple Silicon): Pixi and Xcode
-  Command Line Tools (`xcode-select --install`).
-- Windows x86-64: Pixi, Visual Studio 2022 C++ Build
-  Tools, and the Windows SDK. Use PowerShell. Pixi does not install Visual
-  Studio or the SDK.
-
-For Python or Rust, clone the repository once. R installation does not need
-Pixi or a local checkout:
+The working target is **Linux x86-64**. Install Git and [Pixi](https://pixi.sh/latest/).
+Rust users also need [rustup](https://rustup.rs/). Clone the source and run the
+commands below from the repository root. The quick starts use two small CSVs
+in `examples/`; they do not need the large Git LFS datasets.
 
 ```bash
-git clone https://github.com/TranscriptionFactory/SLIDE.git
+GIT_LFS_SKIP_SMUDGE=1 git clone https://github.com/TranscriptionFactory/SLIDE.git
 cd SLIDE
 ```
 
 ### R installation
 
-Requires R ≥ 4.2:
+Requires R ≥ 4.2. To install the default branch from GitHub:
 
 ```r
 install.packages("remotes") # if not already installed
@@ -60,8 +48,9 @@ remotes::install_github("TranscriptionFactory/SLIDE")
 library(SLIDE)
 ```
 
-R SLIDE does not require Python or Rust. See the [R vignettes](vignettes/) and
-[R examples](examples/) for usage.
+To install the revision in your checkout, use `remotes::install_local(".")`
+instead. R SLIDE does not need Python or Rust. The [vignettes](vignettes/)
+and [examples](examples/) live in the repository, not in the R tarball.
 
 ### Python installation
 
@@ -88,7 +77,7 @@ Alternative: [Python uv/pip and system packages](docs/python-source-alternatives
 
 Complete the [shared source setup](#source-checkout-and-platform-coverage),
 then install [rustup](https://rustup.rs/). Python and R installations are not
-required. These commands apply on Linux, macOS, and Windows PowerShell:
+required. On Linux x86-64:
 
 ```bash
 rustup toolchain install 1.99.1 --profile minimal
@@ -96,35 +85,25 @@ pixi install --locked -e rust
 pixi run --locked -e rust build
 ```
 
-The Rust tasks pin toolchain 1.99.1; the project MSRV remains 1.88.
-The `rust` environment omits default Python and R dependencies. You do not need
-to install the `default` environment for a Rust build.
-
-Run through Pixi so the executable can find its native libraries. On Linux/macOS:
+Run the executable through Pixi so it can find its native libraries:
 
 ```bash
 pixi run --locked -e rust ./target/release/slide --version
 ```
 
-On Windows:
-
-```powershell
-pixi run --locked -e rust ./target/release/slide.exe --version
-```
-
-Keep the Pixi environment available at runtime; moving the bare executable does
-not make a portable installation. Linux and macOS Rust builds use the compilers
-and numerical libraries supplied by Pixi; Windows also needs MSVC and the SDK.
-
-Alternative: [Rust system packages and cluster modules](docs/rust-source-alternatives.md).
+Keep the Pixi environment with the build. Copying the bare executable does not
+copy its libraries. See [system-package and cluster alternatives](docs/rust-source-alternatives.md).
 
 ### Platform status
 
-| Platform | Rust | Python |
-| --- | --- | --- |
-| Linux x86-64 | Build and smoke tests passed | Python 3.11 source build and smoke tests passed |
-| macOS 15+, Intel / Apple Silicon | Experimental; native validation pending | Experimental; native validation pending |
-| Windows x86-64 | Experimental; native validation pending | Experimental; native compiler/runtime validation pending |
+| Platform | Status |
+| --- | --- |
+| Linux x86-64 | Local Python 3.11 and Rust 1.99.1 source installs completed the quick starts. Hosted release validation is separate. |
+| macOS 15+, Intel or Apple Silicon | Experimental. The Pixi recipes require Xcode Command Line Tools. |
+| Native Windows x86-64 | Experimental. The recipes require MSVC Build Tools and the Windows SDK. No verified Windows Python wheel. |
+
+See [candidate artifacts and their checks](CONTRIBUTING.md#candidate-builds-and-installation)
+before installing a binary. A working source build is not a portability test.
 
 ## Quick start
 
@@ -163,43 +142,15 @@ recomputing:
 pixi run --locked -e rust ./target/release/slide view --config rust-quick.yaml --checkpoint out/checkpoint.json --no-follow
 ```
 
-For a fixed full-data fit, use [`slide fit`](docs/native-full-fit.md). It defaults
-to unweighted OLS and needs no weights. Select `--predictor weighted-binomial`
-explicitly to use prior sample weights with the method-4 upsilon predictor.
+Wait for worker success. **Open `out/rust-quick/summary_table.csv` first**;
+the `0.1_0.1_out/` subdirectory holds the selected factors and plots.
+Use `out/checkpoint.json` for resume or dashboard viewing, not as a result table.
+For a new run, choose a new checkpoint and output directory. Rust resolves input
+paths against the working directory and refuses to overwrite an export.
 
-For repeated CV on saved factors without refitting LOVE, use [`slide cv`](docs/native-cv.md).
-It runs observed and permuted-label branches and reports separate pooled-repeat summaries.
-
-On Windows, use `./target/release/slide.exe` in these commands.
-Run these from the repository root; Rust resolves relative input paths against
-the working directory. The bundled data live in `examples/`. Add `-v` to print per-stage timing.
-`slide run --tui` exits non-zero if the pipeline fails or you quit the TUI
-before it finishes after confirming the stop.
-
-
-`run` starts or resumes a compatible checkpoint; corrupt or incompatible state
-is rejected, never reset. A full grid does not establish final CV/export success.
-`run --tui` shows its worker status and log, and asks before stopping an active
-worker. `view` only observes files; `--config` supplies metadata, not execution.
-Progress files do not prove an external job is alive. Use a new checkpoint path
-for a new run. The adjacent `.log` is currently truncated by `run --tui` at startup.
-
-See [docs/tui-guide.md](docs/tui-guide.md) for the dashboard tabs, keyboard
-reference and SLURM workflows, or browse the [visual/output screenshots](docs/tui-guide.md#release-screenshots).
-The former `monitor` and `tui` subcommands have been removed: use `run --tui`
-and `view`, respectively.
-
-See [saved backend examples](examples/README.md#saved-backend-examples) for labeled Rust and Python outputs.
-
-Rust rejects unknown config keys at load time and writes the checkpoint JSON
-after each grid cell. You can resume an interrupted run from that checkpoint.
-
-Set optional `out_path` to export result tables and plots after the pipeline.
-Without it, Rust retains checkpoint-only execution. Use a fresh output path:
-Rust refuses existing result directories rather than mixing old and new plots.
-Start with `out/rust-quick/summary_table.csv`. Each `<delta>_<lambda>_out/`
-subdirectory contains that parameter pair’s selected factors and plots.
-The checkpoint at `out/checkpoint.json` is for resume and the dashboard. An export failure does not remove the completed checkpoint.
+See the [dashboard guide](docs/tui-guide.md) for controls, screenshots and
+SLURM, [`slide fit`](docs/native-full-fit.md) for a full-data fit, and
+[`slide cv`](docs/native-cv.md) for repeated CV on saved factors.
 
 ### Python usage
 
@@ -226,33 +177,16 @@ n_workers: 1
 pixi run --locked -e default slide-py run --config python-quick.yaml
 ```
 
-The ten iterations are for a quick demonstration, not a scientific analysis.
+**Open `out/python-quick/summary_table.csv` first.** For the loadings and
+factor scores, open `A.csv` and `z_matrix.csv` in `out/python-quick/0.1_0.1_out/`.
+Ten iterations suffice for a demonstration, not a scientific analysis.
 
-The YAML is a flat mapping of the keys in the parameter table below.
-Unlike `slide`, `slide-py run` resolves relative paths against the config
-file's directory. `--x-path`, `--y-path` and `--out-path` override the
-config. In a Python session started with `pixi run --locked -e default python`:
-
-```python
-from slide_py import OptimizeSLIDE
-
-params = {
-    "x_path": "examples/HIV+cytokines_X.csv",
-    "y_path": "examples/HIV+cytokines_y.csv",
-    "out_path": "results/",
-    "delta": [0.01],
-    "lambda": [0.5, 0.1],
-    "spec": 0.2,
-    "fdr": 0.1,
-    "thresh_fdr": 0.1,
-    "y_factor": True,
-    "niter": 500,
-    "knockoff_backend": "python",
-}
-OptimizeSLIDE(params).run_pipeline(verbose=True, n_workers=1)
-```
+Python resolves relative paths against the YAML file’s directory. Use
+`--x-path`, `--y-path` and `--out-path` to override them.
 
 ### Parameters
+
+Python quick-start parameters:
 
 | Name | Type | Description | Default |
 | --- | --- | --- | --- |
@@ -344,103 +278,21 @@ for each of four delta/lambda settings per backend. Each fit used 1,000
 knockoff draws, four workers, one BLAS thread per worker and 500 sampleCV
 holdouts (K=4). All fits returned a sampleCV score. The benchmark excludes final CV.
 
-### Runtime
+Median wall time ranged from 8–16 s for Rust, 26–46 s for Python and 70–104 s
+for R across those four settings. All three backends selected the same marginal
+factors in all ten repeats of each setting. Interactions differed: at
+delta=0.1 and lambda=1.0, Rust selected one additional pair in every repeat
+(R–Rust interaction Jaccard 0.750).
 
-Median fresh-process wall seconds over ten runs, including fitting, exports,
-sampleCV and profiling. Rust has the lowest median in every CD4 setting. These are
-workflow comparisons, not equal-work solver timings.
-
-| Dataset (samples × features) | delta / lambda | Rust (s) | Python (s) | R (s) |
-| --- | --- | ---: | ---: | ---: |
-| CD4 (2,482 × 1,776) | 0.01 / 0.1 | 15.28 | 44.69 | 103.81 |
-| CD4 | 0.01 / 1.0 | 15.61 | 45.92 | 102.57 |
-| CD4 | 0.1 / 0.1 | 8.05 | 25.72 | 69.95 |
-| CD4 | 0.1 / 1.0 | 14.90 | 37.47 | 97.55 |
-
-[Runtime distributions, memory and measurement limits](benchmarks/results/2026-11-09_cd4-qr-controls/README.md#runtime-and-memory)
-retain node/system variation and sampled-RSS caveats. The
-[historical synthetic and LS capacity measurements](benchmarks/README.md#historical-capacity-and-runtime-measurements)
-use different settings and timing boundaries; they are not pooled with this campaign.
-
-### Latent-factor selection and repeat overlap
-
-Matching latent scores does **not** guarantee matching selected factors.
-CD4 marginal selections match across all backends in all ten runs per setting:
-
-| delta / lambda | Selected marginal factors |
-| --- | --- |
-| 0.01 / 0.1 | Z4, Z13, Z20, Z31 |
-| 0.01 / 1.0 | Z4, Z13, Z19, Z20 |
-| 0.1 / 0.1 | Z7 |
-| 0.1 / 1.0 | Z2, Z7, Z30 |
-
-Factor identities are local to a parameter cell.
-
-Marginal Jaccard is 1.000 for every backend pairing in every setting.
-Mean Jaccard uses **all selected marginal factors**, including rare ones.
-Cross-backend entries average 100 run pairs; within-backend entries average
-45 distinct pairs, excluding self-comparisons. Two empty sets count as 1.
-These pairs reuse runs and are not independent observations or equivalence tests.
-
-### All selected marginals and interactions
-
-![CD4 selection rates for every observed marginal and significant interaction term](benchmarks/results/2026-11-09_cd4-qr-controls/analysis/cd4/selection_rates_all.png)
-
-This view has **no frequency cutoff**: it includes every term selected at least
-once, including one-off selections. `M` labels a marginal LF and `I` labels an
-interaction term; a marginal Z7 and an interaction Z7 × Z9 are distinct rows.
-Entries are selected/completed runs, including zeros in other backends.
-Never-selected terms are not shown. See the
-[CD4 combined-set backend overlap](benchmarks/results/2026-11-09_cd4-qr-controls/analysis/cd4/overlap_combined_backends.png).
-
-### Run-to-run variability
-
-![CD4 marginal-plus-interaction overlap between individual runs](benchmarks/results/2026-11-09_cd4-qr-controls/analysis/cd4/overlap_combined_repeats.png)
-
-Each pixel compares the full marginal-plus-interaction term sets from two
-individual runs, with no frequency cutoff; white boundaries separate backends.
-Within-backend blocks show selection variability across ten seeds. The main
-diagonal compares each run with itself and equals 1; it is not evidence of
-repeat stability. Each term has equal weight, so larger interaction sets can
-dominate combined overlap; separate marginal and interaction views remain in
-the report. See the [CD4 per-run selected-count distributions](benchmarks/results/2026-11-09_cd4-qr-controls/analysis/cd4/counts.png)
-for a complementary view.
-
-### CD4 interaction differences
-
-![CD4 significant-interaction overlap across backends](benchmarks/results/2026-11-09_cd4-qr-controls/analysis/cd4/overlap_interaction_backends.png)
-
-Perfect CD4 marginal agreement does not extend to interactions. At delta=0.1,
-lambda=1.0, R and Python select the same three interactions in all ten runs;
-Rust adds Z30–Z25 in all ten, giving R–Rust interaction Jaccard 0.750.
-
-No marginal size-cap retries were logged in these 120 CD4 fits, so this campaign
-does not demonstrate an effect from the retry fix. Selection draws and seed
-counts also differ from earlier campaigns. The full-fitting report retains
-screening-score denominators and limits; sampleCV is not nested validation.
-
-See [benchmark methods and historical comparisons](benchmarks/README.md) for other datasets and backend configurations.
+See the [timing table](benchmarks/results/2026-11-09_cd4-qr-controls/README.md#runtime-and-memory)
+and [selection counts and heatmaps](benchmarks/results/2026-11-09_cd4-qr-controls/README.md#selected-factors).
+[Historical SSc results](benchmarks/README.md#interpretation-and-limits) remain
+a small-sample diagnostic, not evidence of general backend equivalence.
 
 ## Development
 
-After setting up the Rust Pixi environment:
-
-```bash
-pixi run --locked -e rust test
-pixi run --locked -e rust check
-```
-
-For Python tests, use the Linux x86-64 development environment, which includes
-pytest and the optional R dependencies:
-
-```bash
-pixi install --locked -e dev
-pixi run --locked -e dev test
-```
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup and release
-procedures, and [CHANGELOG.md](CHANGELOG.md) for changes.
-Report bugs through [GitHub Issues](https://github.com/TranscriptionFactory/SLIDE/issues).
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the test commands and release gates,
+[CHANGELOG.md](CHANGELOG.md) for changes, or [GitHub Issues](https://github.com/TranscriptionFactory/SLIDE/issues) to report a bug.
 
 ## License and citation
 
