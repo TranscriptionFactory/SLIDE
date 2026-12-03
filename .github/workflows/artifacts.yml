@@ -2,6 +2,13 @@ name: Native build candidates
 
 on:
   workflow_dispatch:
+    inputs:
+      target:
+        description: Linux release candidate, or experimental macOS and Windows checks
+        required: true
+        type: choice
+        options: [linux, experimental]
+        default: linux
 
 permissions:
   contents: read
@@ -18,10 +25,11 @@ jobs:
       fail-fast: false
       matrix:
         tag: [cp39, cp310, cp311, cp312]
-        platform:
-          - {name: linux-x86_64, runner: ubuntu-22.04, os: linux, arch: x86_64, suffix: manylinux_x86_64}
-          - {name: macos-arm64, runner: macos-15, os: macos, arch: arm64, suffix: macosx_arm64}
-          - {name: macos-x86_64, runner: macos-15-intel, os: macos, arch: x86_64, suffix: macosx_x86_64}
+        platform: >-
+          ${{ fromJSON(inputs.target == 'linux' &&
+          '[{"name":"linux-x86_64","runner":"ubuntu-22.04","os":"linux","arch":"x86_64","suffix":"manylinux_x86_64"}]' ||
+          '[{"name":"macos-arm64","runner":"macos-15","os":"macos","arch":"arm64","suffix":"macosx_arm64"},
+            {"name":"macos-x86_64","runner":"macos-15-intel","os":"macos","arch":"x86_64","suffix":"macosx_x86_64"}]') }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -29,7 +37,7 @@ jobs:
       - name: Prepare isolated tests and temporary paths
         shell: bash
         run: |
-          run_dir="$GITHUB_WORKSPACE/.tmpfiles/$(date -u +%F)_wheels-${{ matrix.platform.name }}-${{ matrix.tag }}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          run_dir="$GITHUB_WORKSPACE/.scratch/$(date -u +%F)_wheels-${{ matrix.platform.name }}-${{ matrix.tag }}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           mkdir -p "$run_dir/temp" "$run_dir/isolated/tests/tests" "$run_dir/isolated/examples"
           for key in TMPDIR TMP TEMP; do echo "$key=$run_dir/temp" >> "$GITHUB_ENV"; done
           echo "RUN_DIR=$run_dir" >> "$GITHUB_ENV"
@@ -119,9 +127,17 @@ jobs:
         with:
           name: slide-py-${{ matrix.platform.name }}-${{ matrix.tag }}
           path: ${{ env.RUN_DIR }}/wheels/*.whl
+          include-hidden-files: true
           if-no-files-found: error
 
+  r-source:
+    if: inputs.target == 'linux'
+    uses: ./.github/workflows/r-check.yml
+    with:
+      upload: true
+
   sdist:
+    if: inputs.target == 'linux'
     name: Single source candidate (build and install actual sdist)
     runs-on: ubuntu-22.04
     steps:
@@ -130,7 +146,7 @@ jobs:
           persist-credentials: false
       - name: Prepare temporary paths
         run: |
-          run_dir="$GITHUB_WORKSPACE/.tmpfiles/$(date -u +%F)_sdist-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          run_dir="$GITHUB_WORKSPACE/.scratch/$(date -u +%F)_sdist-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           mkdir -p "$run_dir/temp" "$run_dir/isolated/tests/tests" "$run_dir/isolated/examples"
           echo "RUN_DIR=$run_dir" >> "$GITHUB_ENV"
           for key in TMPDIR TMP TEMP; do echo "$key=$run_dir/temp" >> "$GITHUB_ENV"; done
@@ -188,9 +204,11 @@ jobs:
         with:
           name: slide-py-sdist
           path: ${{ env.RUN_DIR }}/dist/*.tar.gz
+          include-hidden-files: true
           if-no-files-found: error
 
   rust-linux:
+    if: inputs.target == 'linux'
     runs-on: ubuntu-22.04
     env:
       RUSTFLAGS: "-C target-cpu=x86-64"
@@ -200,7 +218,7 @@ jobs:
           persist-credentials: false
       - name: Prepare output directory
         run: |
-          run_dir="$GITHUB_WORKSPACE/.tmpfiles/$(date -u +%F)_rust-linux-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          run_dir="$GITHUB_WORKSPACE/.scratch/$(date -u +%F)_rust-linux-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           mkdir -p "$run_dir/temp" "$run_dir/clean-test"
           echo "RUN_DIR=$run_dir" >> "$GITHUB_ENV"
           for key in TMPDIR TMP TEMP; do echo "$key=$run_dir/temp" >> "$GITHUB_ENV"; done
@@ -210,7 +228,7 @@ jobs:
           sudo env TMPDIR="$TMPDIR" TMP="$TMP" TEMP="$TEMP" apt-get update
           sudo env TMPDIR="$TMPDIR" TMP="$TMP" TEMP="$TEMP" apt-get install -y --no-install-recommends build-essential \
             libopenblas-dev liblapack-dev gfortran cmake clang libclang-dev \
-            libcairo2-dev pkg-config pax-utils python3-pyelftools patchelf fonts-dejavu-core binutils
+            libcairo2-dev pkg-config pax-utils python3-pyelftools patchelf fonts-dejavu-core fonts-dejavu-extra binutils
       - uses: dtolnay/rust-toolchain@1.99.1
       - uses: Swatinem/rust-cache@v2
       - name: Build and bundle
@@ -247,6 +265,7 @@ jobs:
         with:
           name: slide-rs-linux-x86_64-glibc235
           path: ${{ env.RUN_DIR }}/slide-linux-x86_64.tar.gz
+          include-hidden-files: true
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
@@ -254,9 +273,11 @@ jobs:
           path: |
             ${{ env.RUN_DIR }}/previews/*.png
             ${{ env.RUN_DIR }}/clean-test/results/**/*.pdf
+          include-hidden-files: true
           if-no-files-found: error
 
   rust-macos:
+    if: inputs.target == 'experimental'
     name: Rust (macOS ${{ matrix.arch }})
     runs-on: ${{ matrix.runner }}
     strategy:
@@ -273,7 +294,7 @@ jobs:
           persist-credentials: false
       - name: Prepare output directory
         run: |
-          run_dir="$GITHUB_WORKSPACE/.tmpfiles/$(date -u +%F)_rust-macos-${{ matrix.arch }}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          run_dir="$GITHUB_WORKSPACE/.scratch/$(date -u +%F)_rust-macos-${{ matrix.arch }}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           mkdir -p "$run_dir/temp" "$run_dir/font-source" "$run_dir/notices" "$run_dir/relocated bundle" "$run_dir/home" "$run_dir/cache"
           echo "RUN_DIR=$run_dir" >> "$GITHUB_ENV"
           for key in TMPDIR TMP TEMP; do echo "$key=$run_dir/temp" >> "$GITHUB_ENV"; done
@@ -359,6 +380,7 @@ jobs:
         with:
           name: slide-rs-macos-${{ matrix.arch }}
           path: ${{ env.RUN_DIR }}/slide-macos-${{ matrix.arch }}.tar.gz
+          include-hidden-files: true
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
@@ -366,9 +388,11 @@ jobs:
           path: |
             ${{ env.RUN_DIR }}/previews/*.png
             ${{ env.RUN_DIR }}/results/**/*.pdf
+          include-hidden-files: true
           if-no-files-found: error
 
   rust-windows:
+    if: inputs.target == 'experimental'
     runs-on: windows-2022
     env:
       VSLANG: "1033"
@@ -382,7 +406,7 @@ jobs:
       - name: Prepare native Windows temporary paths
         shell: pwsh
         run: |
-          $runDir = "$env:GITHUB_WORKSPACE/.tmpfiles/$(Get-Date -Format yyyy-MM-dd)_rust-windows-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          $runDir = "$env:GITHUB_WORKSPACE/.scratch/$(Get-Date -Format yyyy-MM-dd)_rust-windows-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
           New-Item -ItemType Directory -Force "$runDir/temp", "$runDir/probe with spaces", "$runDir/notices" | Out-Null
           "RUN_DIR=$runDir" >> $env:GITHUB_ENV
           foreach ($key in @('TMPDIR', 'TMP', 'TEMP')) { "$key=$runDir/temp" >> $env:GITHUB_ENV }
@@ -521,6 +545,7 @@ jobs:
         with:
           name: slide-rs-windows-x86_64
           path: ${{ env.RUN_DIR }}/slide-windows-x86_64.zip
+          include-hidden-files: true
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
@@ -528,9 +553,11 @@ jobs:
           path: |
             ${{ env.RUN_DIR }}/results/**/*.pdf
             ${{ env.RUN_DIR }}/runtime-modules.txt
+          include-hidden-files: true
           if-no-files-found: error
 
   windows-feasibility:
+    if: inputs.target == 'experimental'
     name: Windows dependency wheels and blocked native gate (${{ matrix.python }})
     runs-on: windows-2022
     strategy:
@@ -544,7 +571,7 @@ jobs:
       - name: Prepare native Windows temporary paths
         shell: pwsh
         run: |
-          $runDir = "$env:GITHUB_WORKSPACE/.tmpfiles/$(Get-Date -Format yyyy-MM-dd)_windows-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          $runDir = "$env:GITHUB_WORKSPACE/.scratch/$(Get-Date -Format yyyy-MM-dd)_windows-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
           New-Item -ItemType Directory -Force "$runDir/temp" | Out-Null
           "RUN_DIR=$runDir" >> $env:GITHUB_ENV
           foreach ($key in @('TMPDIR', 'TMP', 'TEMP')) { "$key=$runDir/temp" >> $env:GITHUB_ENV }

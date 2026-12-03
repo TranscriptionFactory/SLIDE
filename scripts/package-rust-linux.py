@@ -17,9 +17,7 @@ GLIBC_LIBRARIES = {
 
 def dependencies(binary):
     # lddtree inspects ELF metadata rather than executing the input binary.
-    output = subprocess.check_output(
-        ["/usr/bin/python3", "/usr/bin/lddtree", "-l", str(binary)], text=True
-    )
+    output = subprocess.check_output(["/usr/bin/lddtree", "-l", str(binary)], text=True)
     paths = [Path(line) for line in output.splitlines()]
     if not paths:
         raise RuntimeError(f"No ELF dependency information for {binary}")
@@ -36,7 +34,7 @@ def check_glibc_floor(binary):
         raise RuntimeError(f"{binary} requires glibc {'.'.join(map(str, max(versions)))}; candidate floor is 2.35")
 
 
-def bundle_assets(destination, font_dir, font_notice):
+def bundle_assets(destination, font_dir, font_notice, font_prefix="relative"):
     """Copy the same font/config assets on every platform."""
     notices = destination / "licenses"
     notices.mkdir(exist_ok=True)
@@ -48,7 +46,7 @@ def bundle_assets(destination, font_dir, font_notice):
     shutil.copy2(font_notice, notices / "DejaVu.txt")
     (destination / "fonts.conf").write_text(
         '<?xml version="1.0"?>\n<fontconfig>\n'
-        '  <dir prefix="relative">fonts</dir>\n'
+        f'  <dir prefix="{font_prefix}">fonts</dir>\n'
         '  <cachedir prefix="xdg">fontconfig</cachedir>\n'
         '</fontconfig>\n'
     )
@@ -97,13 +95,15 @@ def package(binary, destination):
     for path in dependencies(executable):
         if path.name not in GLIBC_LIBRARIES and not path.resolve().is_relative_to(destination):
             raise RuntimeError(f"Unbundled dependency: {path}")
+    # Jammy's Fontconfig resolves a relative font directory from the caller's cwd.
     bundle_assets(destination, Path("/usr/share/fonts/truetype/dejavu"),
-                  Path("/usr/share/doc/fonts-dejavu-core/copyright"))
+                  Path("/usr/share/doc/fonts-dejavu-core/copyright"), font_prefix="xdg")
     launcher = destination / "slide"
     launcher.write_text(
         '#!/bin/sh\nset -eu\n'
         'root=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)\n'
         'export FONTCONFIG_FILE="$root/fonts.conf"\n'
+        'export XDG_DATA_HOME="$root"\n'
         'exec "$root/bin/slide" "$@"\n'
     )
     launcher.chmod(0o755)

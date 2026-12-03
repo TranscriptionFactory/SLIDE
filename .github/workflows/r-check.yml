@@ -24,7 +24,7 @@ jobs:
           mkdir -p "$run_dir/temp"
           echo "RUN_DIR=$run_dir" >> "$GITHUB_ENV"
           for key in TMPDIR TMP TEMP; do echo "$key=$run_dir/temp" >> "$GITHUB_ENV"; done
-          printf '# R source check\n\nRevision: %s\n\nRun R CMD build on the checkout, then R CMD check --no-manual on the tarball. Temporary files go in temp/.\n' "$GITHUB_SHA" > "$run_dir/README.md"
+          printf '# R source check\n\nRevision: %s\n\nArchive the tracked tree into source/, run R CMD build there, then run R CMD check --no-manual on the tarball. Temporary files go in temp/.\n' "$GITHUB_SHA" > "$run_dir/README.md"
       - uses: r-lib/actions/setup-r@v2
         with:
           use-public-rspm: true
@@ -32,9 +32,13 @@ jobs:
         with:
           install-pandoc: false
       - name: Build and check source tarball
+        shell: bash
         run: |
           cd "$RUN_DIR"
-          R CMD build "$GITHUB_WORKSPACE"
+          # R copies the source tree before applying .Rbuildignore.
+          mkdir source
+          GIT_LFS_SKIP_SMUDGE=1 git -C "$GITHUB_WORKSPACE" archive HEAD | tar -xf - -C source
+          R CMD build source
           tar -tzf SLIDE_*.tar.gz > members.txt
           if grep -Ev '^SLIDE/((DESCRIPTION|LICENSE|MD5|NAMESPACE|README\.md)|R/([^/]+\.R)?|man/([^/]+\.Rd)?)?$' members.txt; then
             echo "Unexpected files in the R source tarball" >&2

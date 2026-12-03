@@ -1,10 +1,10 @@
-name: Promote tested slide-py candidates
+name: Promote tested Linux slide-py candidates
 
 on:
   workflow_dispatch:
     inputs:
       candidate_run_id:
-        description: Successful Native build candidates run on the exact current main commit
+        description: Successful Linux candidate run on the exact current main commit
         required: true
         type: string
       publish:
@@ -37,7 +37,7 @@ jobs:
     steps:
       - name: Prepare isolated promotion paths
         run: |
-          run_dir="$GITHUB_WORKSPACE/.tmpfiles/$(date -u +%F)_promotion-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          run_dir="$GITHUB_WORKSPACE/.scratch/$(date -u +%F)_promotion-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           mkdir -p "$run_dir/temp" "$run_dir/downloads" "$run_dir/dist"
           echo "RUN_DIR=$run_dir" >> "$GITHUB_ENV"
           for key in TMPDIR TMP TEMP; do echo "$key=$run_dir/temp" >> "$GITHUB_ENV"; done
@@ -65,12 +65,9 @@ jobs:
                 run.head_branch !== 'main' || run.head_sha !== main.commit.sha || run.head_sha !== context.sha) {
               throw new Error('Candidate must be this repository/workflow, manual, successful, and the exact current main commit');
             }
-            const required = [];
-            for (const platform of ['linux-x86_64', 'macos-arm64', 'macos-x86_64', 'windows-x86_64']) {
-              for (const tag of ['cp39', 'cp310', 'cp311', 'cp312']) required.push(`slide-py-${platform}-${tag}`);
-            }
-            required.push('slide-py-sdist', 'slide-rs-linux-x86_64-glibc235', 'slide-rs-macos-arm64',
-                          'slide-rs-macos-x86_64', 'slide-rs-windows-x86_64');
+            const required = ['cp39', 'cp310', 'cp311', 'cp312'].map(tag => `slide-py-linux-x86_64-${tag}`);
+            required.push('slide-py-sdist', 'slide-r-source', 'slide-rs-linux-x86_64-glibc235',
+                          'slide-rs-linux-x86_64-plot-review');
             const artifacts = await github.paginate(github.rest.actions.listWorkflowRunArtifacts, {
               ...context.repo, run_id, per_page: 100
             });
@@ -107,19 +104,20 @@ jobs:
           for archive in sorted((root / "downloads").glob("*.zip")):
               with zipfile.ZipFile(archive) as bundle:
                   entries = bundle.infolist()
+                  if archive.stem == "slide-rs-linux-x86_64-plot-review":
+                      suffixes = {Path(item.filename).suffix for item in entries if item.file_size}
+                      assert {".png", ".pdf"} <= suffixes, (archive, "Missing plot review files")
+                      continue
                   assert len(entries) == 1, (archive, "Expected exactly one distribution")
                   entry = entries[0]
                   filename = entry.filename
-                  assert Path(filename).name == filename and not entry.is_dir(), filename
+                  assert Path(filename).name == filename and entry.file_size > 0 and not entry.is_dir(), filename
                   name = archive.stem
-                  if name.startswith("slide-rs-"):
-                      expected = {
-                          "slide-rs-linux-x86_64-glibc235": "slide-linux-x86_64.tar.gz",
-                          "slide-rs-macos-arm64": "slide-macos-arm64.tar.gz",
-                          "slide-rs-macos-x86_64": "slide-macos-x86_64.tar.gz",
-                          "slide-rs-windows-x86_64": "slide-windows-x86_64.zip",
-                      }
-                      assert filename == expected[name], filename
+                  if name == "slide-rs-linux-x86_64-glibc235":
+                      assert filename == "slide-linux-x86_64.tar.gz", filename
+                      continue
+                  if name == "slide-r-source":
+                      assert re.fullmatch(r"SLIDE_[0-9]+(?:[.-][0-9]+)+\.tar\.gz", filename), filename
                       continue
                   if name == "slide-py-sdist":
                       distribution, version = parse_sdist_filename(filename)
@@ -128,26 +126,21 @@ jobs:
                       distribution, version, build, tags = parse_wheel_filename(filename)
                       assert not build, filename
                       tag = name.rsplit("-", 1)[1]
-                      platform = name[len("slide-py-"):].rsplit("-", 1)[0]
+                      assert name == f"slide-py-linux-x86_64-{tag}", name
                       assert all(item.interpreter == tag and item.abi == tag for item in tags), filename
                       platforms = {item.platform for item in tags}
-                      if platform == "linux-x86_64":
-                          assert "manylinux_2_28_x86_64" in platforms, filename
-                          aliases = {"manylinux1_x86_64", "manylinux2010_x86_64", "manylinux2014_x86_64"}
-                          for item in platforms:
-                              match = re.fullmatch(r"manylinux_2_(\d+)_x86_64", item)
-                              assert item in aliases or (match and int(match[1]) <= 28), filename
-                      else:
-                          expected = {"macos-arm64": "macosx_15_0_arm64",
-                                      "macos-x86_64": "macosx_15_0_x86_64", "windows-x86_64": "win_amd64"}
-                          assert platforms == {expected[platform]}, filename
+                      assert "manylinux_2_28_x86_64" in platforms, filename
+                      aliases = {"manylinux1_x86_64", "manylinux2010_x86_64", "manylinux2014_x86_64"}
+                      for item in platforms:
+                          match = re.fullmatch(r"manylinux_2_(\d+)_x86_64", item)
+                          assert item in aliases or (match and int(match[1]) <= 28), filename
                   assert str(distribution) == "slide-py", filename
                   versions.add(version)
                   destination = root / "dist" / filename
                   assert not destination.exists(), filename
                   destination.write_bytes(bundle.read(entry))
           assert len(versions) == 1, versions
-          assert len(list((root / "dist").glob("*.whl"))) == 16
+          assert len(list((root / "dist").glob("*.whl"))) == 4
           assert len(list((root / "dist").glob("*.tar.gz"))) == 1
           with tarfile.open(next((root / "dist").glob("*.tar.gz"))) as source:
               metadata = [name for name in source.getnames() if name.count("/") == 1 and name.endswith("/PKG-INFO")]
@@ -168,6 +161,7 @@ jobs:
         with:
           name: slide-py-promotion
           path: ${{ env.RUN_DIR }}/dist/*
+          include-hidden-files: true
           if-no-files-found: error
 
   publish:
@@ -183,7 +177,7 @@ jobs:
     steps:
       - name: Prepare publication temporary paths
         run: |
-          relative=".tmpfiles/$(date -u +%F)_publish-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}/temp"
+          relative=".scratch/$(date -u +%F)_publish-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}/temp"
           mkdir -p "$GITHUB_WORKSPACE/$relative"
           echo "PUBLISH_TMP_REL=$relative" >> "$GITHUB_ENV"
           for key in TMPDIR TMP TEMP; do echo "$key=$GITHUB_WORKSPACE/$relative" >> "$GITHUB_ENV"; done
