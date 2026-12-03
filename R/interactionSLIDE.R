@@ -117,34 +117,7 @@ interactionSLIDE <- function(z, y, m, marginals, method = 4, elbow = FALSE, spec
       }
     }
   }
-  
-  # cat(paste0("         final interaction spec: ", spec, "\n"))
-  # 
-  # debugFileName <- paste0("interactionSLIDE_debug", rnorm(n = 1), ".rds")
-  # 
-  # cat(paste0("The SLIDE funtion debugg file name is ", debugFileName))
-  #  
-  # 
-  #  saveRDS(list(
-  #     z=z,
-  #     y=y, 
-  #     m=m, 
-  #     marginals=marginals,
-  #     method = method, 
-  #     elbow = FALSE, 
-  #     spec = spec, 
-  #     fdr = fdr, 
-  #     niter = niter,
-  #     f_size = f_size, 
-  #     parallel = TRUE,
-  #     upsilon = upsilons,
-  #     upsilon_mods = upsilon_mods), 
-  #     file = paste0("/ix/djishnu/Javad/Poholek_scale_v_noscale/w_scale_220922/DebugData/SLIDE/interactionSlide/", debugFileName),
-  #     )
-  # 
-  
-  
-  
+
   return (list(interaction_vars = sig_interacts,
                interaction_vals = interact_terms,
                upsilon = upsilons,

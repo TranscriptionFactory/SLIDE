@@ -101,10 +101,6 @@ plotViol <- function(yaml_path) {
       ggplot2:: theme(legend.position = "none")   +
       ggplot2::theme(panel.border = element_blank(), panel.grid.major = element_blank(),
                                                  panel.grid.minor = element_blank(), axis.line = element_line(colour = "black"))
-    
-    ggplot2::ggsave("/ix/djishnu/Javad/Poholek_scale_v_noscale/w_scale_220922/plots/benchplot.pdf",width = 10,height = 10)
-    
-    
   } else {
     bench_plot <- ggplot2::ggplot(data = viol_df,
                                   ggplot2::aes(x = method,

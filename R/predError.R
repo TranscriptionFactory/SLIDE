@@ -88,14 +88,8 @@ predError <- function(x, y, spec = 0.3, niter = 1000, fdr = 0.1, f_size = 100, n
 
   ## run PLSR
   cat("        PLSR . . . . \n")
-  random_num <- rnorm(n=1)
-
-  saveRDS(file = paste0("/ix/djishnu/Javad/simulationResult/dbug","/",random_num,".rds"), list(
-    train_y_std = train_y_std,
-    train_x_std = train_x_std,
-    valid_x_std = valid_x_std
-  ))
-
+  # Keep the RNG stream stable for seeded benchmark runs.
+  invisible(rnorm(n = 1))
 
   res_plsr <- runPLSR(
     train_y = train_y_std,

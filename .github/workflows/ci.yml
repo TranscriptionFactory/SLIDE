@@ -12,6 +12,9 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  r:
+    uses: ./.github/workflows/r-check.yml
+
   rust:
     name: Rust MSRV (${{ matrix.toolchain }})
     runs-on: ubuntu-22.04

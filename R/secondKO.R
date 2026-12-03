@@ -13,6 +13,7 @@
 #' @param fdr a numeric constant; the target false discovery rate for knockoffs
 #' @param parallel a boolean flag; run iterations in parallel or sequentially
 #' @return a list including the names of the selected columns of \code{z} that are determined to be significant and a table of their selection frequencies
+#' @importFrom foreach '%do%'
 #' @export
 
 secondKO <- function(z, y, niter = 100, fdr = 0.2, parallel = TRUE) {
