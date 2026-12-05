@@ -458,13 +458,15 @@ If final CV was not enabled for the run, the other sub-views display a short
 
 ## Typical Workflows
 
-### Interactive monitoring on a login node
+### Interactive run on a compute node
+
+Open a shell on a compute node in your SLURM allocation. From the repository
+root, start the pipeline and its dashboard together.
 
 ```bash
-# Single command — runs pipeline and TUI together
 ./target/release/slide run --tui \
   --config my_config.yaml \
-  --checkpoint .tmpfiles/my_run.json
+  --checkpoint out/my_run.json
 ```
 
 ### SLURM batch job + separate TUI
@@ -484,7 +486,9 @@ Submit the pipeline as a SLURM job:
   --checkpoint /ix/djishnu/$USER/checkpoints/run1.json
 ```
 
-Then attach the TUI from a login node while the job runs:
+From a login node, use `slide view` to watch the batch job. Give it the same
+checkpoint path on the shared filesystem. You can quit the viewer while the
+job keeps running.
 
 ```bash
 ./target/release/slide view \
