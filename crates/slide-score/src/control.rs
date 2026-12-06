@@ -3,7 +3,7 @@ use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 use slide_types::{Matrix, Scalar, Vector};
 
-use crate::{
+use super::{
     auc_score, build_selected_feature_matrix, fit_r_ols, ResponseType, ScoreError,
     ScoreMetric,
 };

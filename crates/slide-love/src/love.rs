@@ -1,4 +1,4 @@
-use crate::{
+use super::{
     cv::{cv_delta, cv_lbd, CvError},
     est_ai, est_aj_dant, est_aj_inv, est_bi_c, est_c, est_omega, est_y, find_sign_pure_node,
     kfold_cv_delta, re_est_pure, EstAiResult, EstOmegaError, HeteroCvError, MergeStrategy,
@@ -749,7 +749,7 @@ mod tests {
         apply_fdr_threshold, love, resolve_homogeneous_estimate, LoveConfig, LoveError,
         NonPureMethod,
     };
-    use crate::{MergeStrategy, ScoreNorm};
+    use super::super::{MergeStrategy, ScoreNorm};
     use ndarray::{arr1, arr2};
     use slide_types::{Matrix, Vector};
 

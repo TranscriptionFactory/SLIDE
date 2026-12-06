@@ -1,4 +1,4 @@
-use crate::{
+use super::{
     glasso::{est_omega, EstOmegaError},
     pure_homo::{est_ai, est_c, MergeStrategy, PureHomoError},
 };
@@ -287,7 +287,7 @@ fn select_submatrix(matrix: &Array2<Scalar>, indices: &[usize]) -> Array2<Scalar
 #[cfg(test)]
 mod tests {
     use super::{cal_fitted_sigma, cv_delta, select_best_delta_from_covariances, CvError};
-    use crate::MergeStrategy;
+    use super::super::MergeStrategy;
     use ndarray::{arr1, arr2};
     use slide_types::{Matrix, Vector};
 

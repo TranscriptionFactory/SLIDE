@@ -19,6 +19,24 @@ You can install each implementation independently.
 
 ## Installation
 
+### Registry installation
+
+If a registry has no release yet, use the source instructions below.
+To install the Python package from PyPI, run
+
+```bash
+python -m pip install slide-py
+slide-py --version
+```
+
+For Rust, install the [native build dependencies](https://github.com/TranscriptionFactory/SLIDE/blob/main/docs/rust-source-alternatives.md)
+first. Then install the `slide` executable from crates.io.
+
+```bash
+cargo install --locked slide-rs
+slide --version
+```
+
 ### Source checkout and platform coverage
 
 The source quick starts target **Linux x86-64**. Install Git and, for Python or

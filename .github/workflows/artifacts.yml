@@ -231,10 +231,19 @@ jobs:
             libcairo2-dev pkg-config pax-utils python3-pyelftools patchelf fonts-dejavu-core fonts-dejavu-extra binutils
       - uses: dtolnay/rust-toolchain@1.99.1
       - uses: Swatinem/rust-cache@v2
-      - name: Build and bundle
+      - uses: astral-sh/setup-uv@v6
+      - name: Build the CLI bundle from the crates.io source archive
+        env:
+          RUSTUP_TOOLCHAIN: 1.99.1
         run: |
-          cargo +1.99.1 build --release --locked
-          /usr/bin/python3 scripts/package-rust-linux.py target/release/slide "$RUN_DIR/slide-linux-x86_64"
+          uv run --no-project --python 3.11 --script scripts/package-rust-crate.py "$RUN_DIR/source"
+          export CARGO_TARGET_DIR="$GITHUB_WORKSPACE/target"
+          cargo package --locked --no-verify --target-dir "$RUN_DIR" --manifest-path "$RUN_DIR/source/Cargo.toml"
+          archives=("$RUN_DIR"/package/slide-rs-*.crate)
+          test "${#archives[@]}" = 1
+          tar -xzf "${archives[0]}" -C "$RUN_DIR"
+          cargo install --locked --path "$RUN_DIR/$(basename "${archives[0]}" .crate)" --root "$RUN_DIR/install"
+          /usr/bin/python3 scripts/package-rust-linux.py "$RUN_DIR/install/bin/slide" "$RUN_DIR/slide-linux-x86_64"
       - name: Test relocated archive without system BLAS or Cairo
         run: |
           docker run --rm \
@@ -261,6 +270,12 @@ jobs:
           sudo chmod -R a+rX "$RUN_DIR/clean-test/results"
           find "$RUN_DIR/clean-test/results" -name ControlPerformancePlot.pdf -exec \
             pdftoppm -singlefile -scale-to 1600 -png '{}' "$RUN_DIR/previews/control" \;
+      - uses: actions/upload-artifact@v4
+        with:
+          name: slide-rs-crate
+          path: ${{ env.RUN_DIR }}/package/*.crate
+          include-hidden-files: true
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: slide-rs-linux-x86_64-glibc235

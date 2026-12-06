@@ -10,13 +10,14 @@ for the Linux x86-64 candidate. One successful run must contain all artifacts:
 | `slide-py-linux-x86_64-cp39`, `slide-py-linux-x86_64-cp310`, `slide-py-linux-x86_64-cp311`, `slide-py-linux-x86_64-cp312` | Repaired manylinux_2_28 wheels, each installed and tested on its own CPython version outside the checkout. |
 | `slide-py-sdist` | Source inputs checked; actual archive installed with isolated PEP 517 build requirements and tested outside the checkout. |
 | `slide-r-source` | Tarball built from the same revision and checked with `R CMD check --no-manual`; inspect warnings and notes. |
+| `slide-rs-crate` | Standalone Cargo source archive. The Linux job installs this archive and uses its executable for the bundle tests. |
 | `slide-rs-linux-x86_64-glibc235` | Ubuntu 22.04 CLI archive, native library closure, relocated run, exports, and terminal smoke. |
 | `slide-rs-linux-x86_64-plot-review` | Bundle-test PNG and exported PDFs for manual inspection. |
 
 Run `target=experimental` separately to exercise macOS and Windows.
 Windows Python stops at the native compiler/runtime gate. Linux ARM and musl
-bundles are unavailable. Rust crates set `publish = false`; the tested CLI
-bundle is the Rust distribution artifact.
+bundles are unavailable. The Cargo workspace members stay private. The
+`slide-rs` registry package includes their code and the native DSDP sources.
 
 To install a downloaded Python wheel, select the artifact for the target OS,
 architecture, and CPython version, then extract its wheel and require binary
@@ -82,10 +83,11 @@ gh workflow run publish.yml --ref main -f candidate_run_id=RUN_ID -f publish=fal
 
 [Promotion](../.github/workflows/publish.yml) verifies that the candidate came
 from a successful manual `artifacts.yml` run on this repository's current
-`main` commit. It requires one unexpired, nonempty copy of each artifact in
-the table above from that run and SHA. It checks wheel interpreter, ABI and
+`main` commit. It requires the Python distributions, R source, Rust binary
+bundle and plot review files from that run and SHA. It checks wheel interpreter, ABI and
 manylinux tags, the sdist metadata, and a single distribution version across
-all five Python files, then runs `twine check --strict`. If `main` advances,
+all five Python files, then runs `twine check --strict`. The separate
+`slide-rs-crate` artifact is for crates.io. If `main` advances,
 build a new candidate.
 
 ### Publish the reviewed Python files
@@ -107,6 +109,41 @@ bundle stay in the candidate run.
 
 See the [PyPA GitHub Actions publishing guide](https://packaging.python.org/en/latest/guides/publishing-package-distribution-releases-using-github-actions-ci-cd-workflows/)
 and [GitHub environment documentation](https://docs.github.com/en/actions/deployment/targeting-different-environments/managing-environments-for-deployment).
+
+## Rust publication
+
+Install the [Rust build prerequisites](rust-source-alternatives.md). To build a
+local candidate from the repository root, run the following in a native build
+environment with uv and the release Rust toolchain available.
+
+```bash
+export RUSTUP_TOOLCHAIN=1.99.1
+release_dir="$PWD/.scratch/$(date +%F)_crate-release"
+mkdir -p "$release_dir/temp"
+export TMPDIR="$release_dir/temp"
+uv run --no-project --python 3.11 --script scripts/package-rust-crate.py "$release_dir/source"
+cargo package --locked --manifest-path "$release_dir/source/Cargo.toml" --target-dir "$release_dir"
+```
+
+For production, download `slide-rs-crate` from the reviewed Linux candidate run.
+Set `RUN_ID` to that run and authenticate Cargo with a crates.io credential
+authorized to publish `slide-rs`. For version 1.0.0, verify the downloaded
+source in the same native build environment.
+
+```bash
+gh run download "$RUN_ID" -n slide-rs-crate -D "$release_dir/reviewed"
+tar -xzf "$release_dir/reviewed/slide-rs-1.0.0.crate" -C "$release_dir/reviewed"
+crate_manifest="$release_dir/reviewed/slide-rs-1.0.0/Cargo.toml"
+cargo publish --dry-run --locked --registry crates-io --manifest-path "$crate_manifest"
+```
+
+After the redistribution and runtime reviews, publish that source.
+
+```bash
+cargo publish --locked --registry crates-io --manifest-path "$crate_manifest"
+cargo install --locked --version 1.0.0 slide-rs
+slide --version
+```
 
 ## Open release work
 

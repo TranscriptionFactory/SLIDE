@@ -1,5 +1,5 @@
-use crate::glasso::default_solver_settings;
-use crate::pure_hetero::{est_bi_c, est_pure, EstPureResult, PureHeteroError};
+use super::glasso::default_solver_settings;
+use super::pure_hetero::{est_bi_c, est_pure, EstPureResult, PureHeteroError};
 use clarabel::{
     algebra::CscMatrix,
     solver::{DefaultSolver, IPSolver, NonnegativeConeT, SolverStatus},
