@@ -28,8 +28,9 @@ The Windows Pixi recipe supplies Flang, but its mixed C/Fortran linking and
 runtime behavior still require native CI; no verified Windows Python recipe is available. Dependency-wheel checks do not
 prove that the SLIDE wheel builds.
 
-The uv commands have not been tested end-to-end here; the local installation
-checks recorded in [CONTRIBUTING.md](../CONTRIBUTING.md#local-validation-and-limits) used pip. uv does not replace the native compiler prerequisites.
+The uv commands have not been tested end-to-end here. Local installation
+checks recorded in [the release guide](releasing.md#local-validation-and-limits)
+used pip. uv does not replace the native compiler prerequisites.
 
 For an isolated source-distribution build, build the sdist from the checkout or
 download `slide-py-sdist`, then extract it and build its wheel in a fresh
