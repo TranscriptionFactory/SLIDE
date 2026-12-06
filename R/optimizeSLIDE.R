@@ -1,7 +1,20 @@
-#' Main Pipeline of Running SLIDE (get LF and run SLIDE without CV)
+#' Tune SLIDE latent factors and models
 #'
-#' @param yaml_path the string to a yaml path
-#' @param sink_file boolean flag of saving to a sink file or not
+#' Fit latent factors and select models over a grid of `delta` and `lambda`
+#' values. Use the quick performance estimates to choose configurations for
+#' repeated cross-validation with [SLIDEcv()].
+#'
+#' @param input_params A named list of settings, such as the result of
+#'   `yaml::read_yaml()`. Supply `x_path` and `y_path` for CSVs with sample
+#'   IDs in matching order, `out_path` for the results directory, and
+#'   `y_factor` and `eval_type` for the response type. For a binary response,
+#'   supply the two ordered `y_levels` as well.
+#' @param sink_file Logical. If true, write console output to
+#'   `standard_out.txt` in each run directory.
+#' @return A data frame with one row per parameter combination, including
+#'   factor counts and the quick predictive performance estimate when
+#'   available. The function also writes `summary_table.csv` and per-run
+#'   artifacts under `input_params$out_path`.
 #' @export
 
 ##################################### set up the parameters #####################################

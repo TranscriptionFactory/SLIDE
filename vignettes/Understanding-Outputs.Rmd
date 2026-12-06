@@ -1,142 +1,122 @@
 ---
 title: "Understanding Outputs"
 author: "Jishnu Das Lab"
-date: "`r Sys.Date()`"
-output: 
-  rmarkdown::pdf_document:
-      extra_dependencies: ["float"]
+output: rmarkdown::pdf_document
 vignette: >
   %\VignetteIndexEntry{Understanding Outputs}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
-```{r setup, include = FALSE}
-library(formatR)
-library(knitr)
-knitr::opts_chunk$set(
-  collapse = TRUE,
-  comment = "#>",
-  tidy.opts = list(width.cutoff = 40), tidy = TRUE,
-  linewidth = 40, fig.pos = "H", out.extra = "", knitr.graphics.auto_pdf = TRUE)
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.align = "center")
 ```
 
-# Overview
-We will analyze example output found in `SLIDE/test/out/0.01_1_out`
+This walkthrough reads saved R outputs under `examples/out/0.1_0.5_out`
+in the repository. The run used `delta = 0.1`, `lambda = 0.5`, and a
+continuous skin-score response. This saved run includes older PNG feature
+plots and `gene_list_Z*.txt` tables. A new R run writes the feature plots as
+PDFs and the tables as `feature_list_Z*.txt`.
 
-This is the general workflow:
-
-1. Evaluate latent factor performance using `ControlPerformancePlot.png`
-2. Look at top features in each latent factor using `plotSigGenes_marginals.png` and `plotSigGenes.png`
-3. Look at interactions between latent factors with `plotInteractions.png`
-4. Look at gene lists in `gene_list_Z.txt` files
-5. View SLIDE results and parameters in `SLIDE_LFs.rds` 
-6. View correlation networks of significant latent factors after running `plotCorrelationNetworks`
-
-
-## **Note - below is a static example using defined outputs for demonstration** 
-
-## Evaluate latent factor performance using `ControlPerformancePlot.png`
-This plot shows how the significant latent factors perform relative to their knockoff counterparts:
-
-- The red line is the true performance of the significant latent factors (either correlation for continuous response/Y or AUC for binary response/Y).
-- The blue density shows the performance of the knockoffs for the stand-alone/marginal latent factors 
-- The green density shows the performance of the true marginal latent factors paired with knockoffs for the interaction latent factors
-
-A good model should have:
-
-- **performance red line should be highest** (better performance) and to the right of both the blue and green densities - this indicates that there signal in the significant latent factors.
-- **green density should be slightly higher than blue**, since we are using the true marginal latent factors paired with knockoff interaction latent factors - we are trying to evaluate whether the interaction latent factors are meaningful
-- **blue density has the lowest performance**, as knockoffs for our marginal latent factors should not have signal
-
-```{r load_example_data, eval = F, fig.cap = "Significant Latent Factor Performance", out.width="60%", fig.align="center"}
-knitr::include_graphics('examples/out/0.01_1_out/ControlPerformancePlot.png')
+```{r paths}
+run_dir <- "../examples/out/0.1_0.5_out"
 ```
 
-```{r actual_load_example_data, echo=F, fig.cap = "Significant Latent Factor Performance", out.width="60%", fig.align="center"}
-knitr::include_graphics('/ix/djishnu/Aaron/1_general_use/SLIDE/examples/out/0.1_0.5_out/ControlPerformancePlot.png')
+## Compare the selected model with random controls
+
+In `ControlPerformancePlot.png`, read the performance along the horizontal
+axis. The vertical axis shows the density of the random scores.
+
+- The **red line** marks the in-sample score for the model with SLIDE's
+  selected marginal factors and interactions. The score is the square root
+  of the linear model's R-squared for `corr`, or the AUC of its fitted values
+  for `auc`.
+- The **blue density** shows the scores for models with randomly selected
+  marginal factors and, when applicable, randomly selected interactions.
+- The **green density**, when present, keeps the selected marginal factors
+  and replaces the selected interactions with randomly sampled interaction
+  terms.
+
+```{r control-performance, echo=FALSE, out.width="65%"}
+knitr::include_graphics(
+  normalizePath(file.path(run_dir, "ControlPerformancePlot.png"), mustWork = TRUE),
+  rel_path = FALSE
+)
 ```
 
-Above is an example of a model with great performance. In some cases, you may find that the green density overlaps perfectly with the blue - in this case, the interaction latent factors are not meaningful. If you find that all three (blue, green and red) perfectly overlap, then this indicates a lack of signal in the significant latent factors and there are a few options:
+A red line to the right of a density indicates a higher fitted score than
+most of that control's draws. Compare red with green to see how the
+selected interactions scored relative to random interactions given the
+same marginal terms. Overlap between the two random densities describes
+the controls themselves. Use `SLIDEcv()` to assess cross-validated
+performance. The control densities use random terms from the fitted factor
+set. SLIDE uses knockoffs during term selection.
 
-1. Increase `spec` parameter (increase FDR control for choosing latent factors)
-2. Re-cluster latent factors using different `delta` and `lambda` parameters - it is possible the latent factors are a poor fit to the data (too many latent factors will overfit = increase `delta`; too few latent factors will be over-clustered = decrease `delta`)
+Read the control scores in `ControlPerformance.rds` or load the ggplot
+object from `ControlPerformancePlot.rds`. Some marginal-only R runs write
+the image as `ControlPerfomancePlot.png` or `ControlPerfomancePlot.pdf`.
 
-The data for this plot is stored in `ControlPerformance.rds`; the `ControlPerformancePlot.rds` has the plot object for the ggplot above. 
+## Inspect the top features
 
-## Look at top features in each latent factor using `plotSigGenes_marginals.png` and `plotSigGenes.png`
-The `plotSigGenes_marginals.png` shows the top features in the stand-alone/marginal significant latent factors. By default, we show the top 10 features by loading (features that contribute most to the latent factor), as well as the top 10 univariate features (features that have high correlation or AUC with response/Y). Each latent factor shows 20 features - the bottom 10 are the highest univariate and the top 10 are highest by latent factor loading. 
+`plotSigGenes_marginals.png` shows features in selected marginal factors.
+SLIDE takes the union of the top `SLIDE_top_feats` features by loading and
+by univariate association with the response. The default is 10 per
+ranking, so the plot can have fewer than 20 distinct features per factor.
 
-```{r load_sig_plots, eval = F, fig.cap = "Marginal Significant Latent Factors", out.width="90%", fig.align="center"}
-knitr::include_graphics('examples/out/0.01_1_out/plotSigGenes_marginals.png')
+```{r marginal-features, echo=FALSE, out.width="82%"}
+knitr::include_graphics(
+  normalizePath(file.path(run_dir, "plotSigGenes_marginals.png"), mustWork = TRUE),
+  rel_path = FALSE
+)
 ```
 
-```{r actual_load_sig_plots, echo = F, fig.cap = "Marginal Significant Latent Factors", out.width="90%", fig.align="center"}
-knitr::include_graphics('/ix/djishnu/Aaron/1_general_use/SLIDE/examples/out/0.1_0.5_out/plotSigGenes_marginals.png')
+In `plotSigGenes.png`, bold italic labels mark marginal factors. Plain
+labels mark additional factors that enter through interactions.
+
+```{r all-features, echo=FALSE, out.width="100%"}
+knitr::include_graphics(
+  normalizePath(file.path(run_dir, "plotSigGenes.png"), mustWork = TRUE),
+  rel_path = FALSE
+)
 ```
 
+The per-factor feature tables (named `feature_list_Z*.txt` or
+`gene_list_Z*.txt` in the examples) report the feature name, factor loading
+(`A_loading`), response association (`corrs`), and plot color. Red and blue
+indicate association with higher and lower responses respectively. For
+binary data these correspond to the second and first levels in `y_levels`.
 
-We also include plots showing both the marginal and interaction latent factors in this format; here, the bolded/italicized latent factors are the stand-alone/marginal latent factors and the plain text are the interactions.
-```{r load_itxn_sig_plots, eval = F, fig.cap = "Marginal (bolded) and Interaction (plain) Significant Latent Factors", out.width="90%", fig.align="center"}
-knitr::include_graphics('examples/out/0.01_1_out/plotSigGenes.png')
+```{r feature-table}
+features <- read.delim(file.path(run_dir, "feature_list_Z70.txt"))
+knitr::kable(features, digits = 3)
 ```
 
-```{r actual_itxn_load_sig_plots, echo = F, fig.cap = "Marginal (bolded) and Interaction (plain) Significant Latent Factors", out.width="90%", fig.align="center"}
-knitr::include_graphics('/ix/djishnu/Aaron/1_general_use/SLIDE/examples/out/0.1_0.5_out/plotSigGenes.png')
+## Inspect interactions and correlations
+
+In `plotInteractions.png`, salmon nodes mark marginal factors. Edges
+connect nodes whose factors appear together in a selected interaction.
+
+```{r interactions, echo=FALSE, out.width="65%"}
+knitr::include_graphics(
+  normalizePath(file.path(run_dir, "plotInteractions.png"), mustWork = TRUE),
+  rel_path = FALSE
+)
 ```
 
+After fitting, use `plotCorrelationNetworks(input_params)` to generate
+per-factor PDFs in `correlation_networks/`. Node colors use the same
+response direction as the feature plots. Purple edges indicate positive
+feature correlations and green edges indicate negative correlations.
 
-## Look at interactions between latent factors with `plotInteractions.png`
-This plot shows a graphical representation of how the interacting latent factors are paired with the marginals.
-Here, connections from the salmon nodes (marginal latent factors) to the gray nodes indicate latent factor interactions.
-```{r load_itxn_plots, eval = F, fig.cap = "Latent Factor Interactions", out.width="60%", fig.align="center"}
-knitr::include_graphics('examples/out/0.01_1_out/plotInteractions.png')
+```{r correlation-network, echo=FALSE, out.width="70%"}
+network_path <- file.path(run_dir, "correlation_networks", "Z70.pdf")
+knitr::include_graphics(normalizePath(network_path, mustWork = TRUE), rel_path = FALSE)
 ```
 
-```{r actual_itxn_load_plots, echo = F, fig.cap = "Latent Factor Interactions", out.width="60%", fig.align="center"}
-knitr::include_graphics('/ix/djishnu/Aaron/1_general_use/SLIDE/examples/out/0.1_0.5_out/plotInteractions.png')
+## Read model results and parameters
+
+```{r model}
+slide_lfs <- readRDS(file.path(run_dir, "SLIDE_LFs.rds"))
+names(slide_lfs)
+knitr::kable(slide_lfs$SLIDE_param, col.names = "Value")
 ```
-
-## Look at gene lists in `gene_list_Z.txt` files
-These outputs provide a table of the top 20 features (same as above in the text plots), and provide the associated latent factor loadings `A_loading` and correlation/AUC `corrs`, as well as the association of each feature with the response `color`. For the color, `Red` is associated with a higher response/Y (or Y = 1 for binary) and `Blue` is associated with a lower response/Y (or Y = 0 for binary). 
-```{r load_gene_list, eval = F, fig.align="center"}
-gene_list = read.csv('examples/out/0.01_1_out/gene_list_Z70.txt',
-                     row.names = 1)
-knitr::kable(gene_list)
-```
-
-```{r actual_load_gene_list, echo = F, fig.align="center"}
-gene_list = read.table('/ix/djishnu/Aaron/1_general_use/SLIDE/examples/out/0.1_0.5_out/gene_list_Z70.txt',
-                     row.names = 1, header = T)
-knitr::kable(gene_list)
-```
-
-## View SLIDE results and parameters in `SLIDE_LFs.rds` 
-We can see the parameters that were used to run SLIDE in `SLIDE_LFs.rds`
-```{r load_slide_res, eval = F, fig.cap = "Latent Factor Performance", out.width="80%", fig.align="center"}
-SLIDE_LFs = readRDS('examples/out/0.01_1_out/SLIDE_LFs.rds')
-names(SLIDE_LFs)
-```
-
-```{r actual_load_slide_res, echo = F, fig.align="center"}
-SLIDE_LFs = readRDS('/ix/djishnu/Aaron/1_general_use/SLIDE/examples/out/0.1_0.5_out/SLIDE_LFs.rds')
-names(SLIDE_LFs)
-```
-
-We can see the parameters:
-```{r slide_params, fig.align="center"}
-knitr::kable(SLIDE_LFs$SLIDE_param)
-```
-
-
-## View correlation networks of significant latent factors after running `plotCorrelationNetworks`
-After running `optimizeSLIDE`, we can run `plotCorrelationNetworks` to generate correlation network plots of the top features in each latent factor.
-
-- **Node color**: Red nodes are associated with higher response/Y (for continuous Y) or Y = 1 (for binary Y); blue nodes are associated with lower response/Y (for continuous Y) or Y = 0 (for binary Y). This is the same color code as in the `plotSigGenes.png` plots above.
-
-- **Edge color**: Purple edges are positive correlations and green edges are negative correlations between features
-
-![Correlation Network Example](build_files/correlation_network_example.pdf)
-
-
-
-

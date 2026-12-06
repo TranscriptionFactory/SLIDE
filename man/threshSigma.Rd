@@ -14,13 +14,14 @@ threshSigma(x, sigma, thresh)
 \item{thresh}{a numeric constant}
 }
 \value{
-a matrix of dimensions \eqn{p \times p}
+A list with the filtered correlation matrix (\code{thresh_sigma}) and
+a matrix of zeros and ones marking retained entries (\code{kept_entries}).
 }
 \description{
 Threshold \eqn{\hat{\Sigma}} according to false discovery rate threshold specification \code{thresh}.
 For each entry in \eqn{\hat{\Sigma}}, calculate the associated \eqn{t}-test statistic with degrees of freedom \eqn{n-2}:
 \deqn{t = \frac{r\sqrt{n-2}}{\sqrt{1-r^2}}}
-Then find the two-tailed p-value for this according to the \eqn{t}-distribution, correct for
-multiple testing, and threshold \eqn{\hat{\Sigma}} by setting any entry with an associated p-value
-less than or equal to \code{thresh} to 0.
+Compute two-sided p-values from the \eqn{t}-distribution and adjust them
+with the Benjamini-Hochberg procedure. Retain entries with adjusted
+p-values less than or equal to \code{thresh} and set the other entries to 0.
 }
