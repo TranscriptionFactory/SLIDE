@@ -236,8 +236,8 @@ admits the next one without a batch barrier. Results retain split order and
 per-fold/per-draw seeds. On error, admission stops, running folds finish, and
 no complete result is published. ASDP blocks and interaction submodels remain
 sequential. Automatic inner voting uses spare startup CPU capacity only when
-its additional workspaces fit the same memory budget. It passed the acceptance
-gate below; the hidden `--voting-workers` diagnostic ceiling can restrict it
+its additional workspaces fit the same memory budget. The [Linux acceptance run](archive/2026-11-01_cv-concurrency-acceptance.md)
+verified this behavior; the hidden `--voting-workers` diagnostic ceiling can restrict it
 (for example, `--voting-workers 1` forces serial voting) on the same pool. Outer workers × voting workers never exceeds the CPU
 budget. Non-CV callers retain their existing voting behavior; the serde-defaulted
 `KnockoffConfig.max_voting_workers` optionally bounds their voting workspaces.
@@ -266,8 +266,8 @@ This is a conservative resource limit, not a promise that every configuration
 below it fits every allocation. Use `--max-active-folds 1 --voting-workers 1`
 when validating an unfamiliar workload with minimum concurrency.
 
-See `sdp-memory-status.md` for measured memory, numerical comparisons and limits
-of the validation. R's public feasibility shrinkage differs from Rust's existing
+See the [2026 SDP memory investigation](archive/2026-10-28_sdp-memory-status.md)
+for measured memory, numerical comparisons and limits of the validation. R's public feasibility shrinkage differs from Rust's existing
 repair, so raw SDP agreement does not imply identical knockoff samples or AUCs.
 
 
@@ -278,7 +278,7 @@ portable smoke entrypoint:
 
 ```bash
 python scripts/slide_artifact_smoke.py --binary target/release/slide \
-  --workdir .tmpfiles/YYYY-MM-DD_cv-acceptance --cv-concurrency \
+  --workdir .scratch/YYYY-MM-DD_cv-acceptance --cv-concurrency \
   --test-binary path/to/prebuilt-test-executable --profile-voting
 ```
 
@@ -302,40 +302,5 @@ resource bounds. A failed or timed-out gate does not authorize enabling automati
 resource/queue smoke runs in the existing native-platform CI; profiling is an
 engineering acceptance test, not a scientific-equivalence margin.
 
-
-#### Linux acceptance, 2026-11-01
-
-The combined run passed 59 focused tests (seven opt-in tests skipped), resource
-ceilings, inherited Linux process limits, default progress, queue admission and
-failure handling, and exact-result checks across concurrency settings. The saved
-778-cell/425-factor diagnostic used four queued folds and matched the accepted
-result JSON, predictions CSV and scores CSV byte-for-byte. Its settings remained
-two draws, one repeat and five folds; it was not a production CV run.
-
-The existing 12-row/3-factor CLI fixture passed three alternating profile pairs
-at 1,000 draws, one outer fold, four CPUs and a 2 GiB application budget:
-
-| Pair | Serial seconds | Four voting workers, seconds | Baseline CPU budget used |
-| --- | ---: | ---: | ---: |
-| 1 | 1.668 | 0.637 | 24.2% |
-| 2 | 1.667 | 0.628 | 24.3% |
-| 3 | 1.657 | 0.647 | 24.3% |
-
-Median paired elapsed improvement was 61.8%; all pairs were faster and their
-outputs matched exactly. Peak RSS was at most 30.2 MiB. The small fixture made
-zero DSDP calls: lock-wait and solve totals were zero, not evidence of improved
-DSDP throughput. These results authorize the startup-budgeted inner-voting
-default, not a production speedup claim.
-
-Evidence: `.tmpfiles/2026-11-01_auto-cv-acceptance/combined/`, including the
-command in `README.md`, per-check logs, and paired measurements in `summary.json`.
-macOS, Windows, Rust 1.88 execution and production memory/runtime are unverified
-locally. Native-platform CI is wired but has not been run in this session.
-
-After enabling the default, the 44 affected CLI/CV/knockoff tests passed again,
-including serial-versus-bounded equality for cached and uncached voting. The
-small accepted fixture and the portable HIV fixture both passed the smoke;
-a one-fold ceiling used four budgeted voting workers with identical outputs.
-Only affected checks were repeated; the saved-factor diagnostic and paired
-profiling were not rerun. See `enabled-default/` and `portable-fixture/` beside
-the combined run for those checks.
+See the [2026-11-01 Linux acceptance record](archive/2026-11-01_cv-concurrency-acceptance.md)
+for the measured fixture timings and coverage limits.

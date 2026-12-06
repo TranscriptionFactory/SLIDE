@@ -30,7 +30,7 @@ not portable inputs.
 
 Ten draws illustrate the output layout; they do not establish FDR control or
 backend equivalence. The input has duplicate feature headers; see the
-[duplicate-name limitation](../../../README.md#known-limitations) before
+[duplicate-name limitation](../../README.md#duplicate-feature-headers) before
 interpreting feature labels.
 
 Some labels in `corr_Z*.png` overlap or clip at the plot

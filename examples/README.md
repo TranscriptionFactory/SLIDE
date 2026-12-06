@@ -1,8 +1,7 @@
 # Examples
 
-Start with the [Rust quick start](../README.md#rust-usage) or
-[Python quick start](../README.md#python-usage). Run CLI examples from the
-repository root; the Python notebook uses `examples/` as its working directory.
+Run the [R](../README.md#r-usage), [Python](../README.md#python-usage), and
+[Rust](../README.md#rust-usage) CLI or script examples from the repository root.
 
 ## Input files and walkthroughs
 
@@ -18,9 +17,14 @@ repository root; the Python notebook uses `examples/` as its working directory.
 - `testing.R`, the undated directories in `out/`, and `binary_out/`: R exploratory scripts and saved outputs;
   do not use them as validated cross-backend references.
 
-The HIV feature table contains duplicate headers; see the
-[duplicate-name limitation](../README.md#known-limitations) before comparing
-feature names across backends.
+## Duplicate feature headers
+
+The HIV feature CSV contains repeated column names. Python's pandas reader
+adds numeric suffixes such as `.1` to duplicate labels. Rust retains the
+CSV headers, and the dashboard appends a one-based column ID in brackets
+when displaying repeats. R's optimizer reads the original headers and replaces
+spaces with underscores. Use column order to reconcile labels for the same
+input file, or assign unique headers before running multiple backends.
 
 ## Saved backend examples
 

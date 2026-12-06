@@ -12,6 +12,11 @@ slide cv --config input.yaml --z new-fit/z_matrix.csv --out new-cv \
   --seed 20261002 --nrep 15 --k 5 --threads 20
 ```
 
+After `slide fit`, open `new-fit/status.json`. It reports factor, selection and
+predictor outcomes separately. If the command exits zero with an empty or failed
+predictor status, you can still pass the saved factors to `slide cv`. A failed
+factor fit exits nonzero. Choose new output directories for both commands.
+
 The existing R single-run YAML supplies `x_path`, `y_path`, scalar `delta` and
 `lambda`, `thresh_fdr`, `SLIDE_iter`, `spec`, optional `fdr` (default 0.1),
 `do_interacts` and `eval_type` (`auc` or `corr`). Defaults are `SLIDE_iter=1000`
@@ -64,10 +69,6 @@ terms and coefficients; it is not a full-data fit.
 `sampleCV_predictions.csv` pools held-out rows across iterations with original
 sample IDs. Missing metrics remain null with an explicit status; no marginals or
 a model-size guard produces no fitted screening model.
-`status.json` distinguishes factor, selection and predictor outcomes. A zero
-process exit with failed/empty predictor status means valid factors remain
-available for the separate CV command, not successful predictor acceptance.
-A failed factor fit exits nonzero. Output directories must be new.
 `effective-config.json` records actual settings; `preprocessing.json` records
 feature names and scaling. This mode does not export R's unused beta-inference
 or confidence-interval objects.
@@ -90,7 +91,7 @@ Verification reuses the existing tests and artifact fixture:
 cargo test --release -p slide-score -p slide-cv -p slide-rs
 SLIDE_RSCRIPT=/path/to/Rscript cargo test --release -p slide-score -p slide-cv -- --ignored
 python scripts/slide_artifact_smoke.py --binary target/release/slide \
-  --workdir .tmpfiles/<date>_full-fit-check --full-fit --rscript /path/to/Rscript
+  --workdir .scratch/YYYY-MM-DD_full-fit-check --full-fit --rscript /path/to/Rscript
 ```
 
 The fixture checks factor/loading agreement with R after sign/permutation

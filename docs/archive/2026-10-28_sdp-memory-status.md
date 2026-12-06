@@ -1,5 +1,10 @@
 # Rust SLIDE SDP memory fix
 
+Historical record of the October 2026 solver investigation, integrated in
+`d72d241`. For the current CLI and solver policy, see
+[Memory and numerical solver](../native-cv.md#memory-and-numerical-solver).
+The paths below identify the original local evidence and proposed commands.
+
 Work is isolated in `.tmpfiles/2026-10-28_sdp-memory-fix` under the Rust
 repository, on `fix/sdp-memory-bounded`, based on `fd40832`. The production Rust
 checkout remains unchanged. No scheduler jobs were submitted, cancelled,

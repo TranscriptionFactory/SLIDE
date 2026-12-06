@@ -383,13 +383,16 @@ keeps the query and Esc clears it.
 
 ### Performance tab
 
-Final cross-validation results for the best SLIDE model, when the run
-configuration enabled final CV:
+Enable final cross-validation in the run configuration:
 
 ```yaml
 cv:
   enabled: true
 ```
+
+For a multi-candidate run, also set `auto_select: true` to evaluate the candidate
+with the highest finite screening score. See [saved-factor CV](native-cv.md)
+for how to evaluate a candidate you choose yourself.
 
 This tab reads the persisted `final_cv` block from the checkpoint or result
 JSON. Cycle Performance sub-views with `v`. It shows:
@@ -464,14 +467,16 @@ Open a shell on a compute node in your SLURM allocation. From the repository
 root, start the pipeline and its dashboard together.
 
 ```bash
-./target/release/slide run --tui \
+pixi run --locked -e rust ./target/release/slide run --tui \
   --config my_config.yaml \
   --checkpoint out/my_run.json
 ```
 
 ### SLURM batch job + separate TUI
 
-Submit the pipeline as a SLURM job:
+Save this as `job.sh` and submit with `sbatch job.sh` from the repository
+root on a shared filesystem. Adjust the resource requests for your workload
+and site. Make Pixi available in the batch environment before invoking it.
 
 ```bash
 #!/bin/bash
@@ -479,11 +484,13 @@ Submit the pipeline as a SLURM job:
 #SBATCH --time=2-00:00:00
 #SBATCH --mem=50G
 #SBATCH --cpus-per-task=4
-#SBATCH --cluster=htc
 
-./target/release/slide run \
+mkdir -p out/checkpoints
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 \
+pixi run --locked -e rust ./target/release/slide run \
   --config my_config.yaml \
-  --checkpoint /ix/djishnu/$USER/checkpoints/run1.json
+  --checkpoint out/checkpoints/run1.json \
+  --threads "$SLURM_CPUS_PER_TASK"
 ```
 
 From a login node, use `slide view` to watch the batch job. Give it the same
@@ -491,8 +498,9 @@ checkpoint path on the shared filesystem. You can quit the viewer while the
 job keeps running.
 
 ```bash
-./target/release/slide view \
-  --checkpoint /ix/djishnu/$USER/checkpoints/run1.json
+pixi run --locked -e rust ./target/release/slide view \
+  --config my_config.yaml \
+  --checkpoint out/checkpoints/run1.json
 ```
 
 The TUI auto-polls the checkpoint file every second and updates as new
