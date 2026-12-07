@@ -18,9 +18,9 @@ You can install each implementation independently.
 [Benchmarks](#benchmarks) · [Contributing](#development)
 
 ## Installation
-
+<!-- 
 ### Registry installation
-
+%%%
 If a registry has no release yet, use the source instructions below.
 To install the Python package from PyPI, run
 
@@ -36,6 +36,7 @@ first. Then install the `slide` executable from crates.io.
 cargo install --locked slide-rs
 slide --version
 ```
+-->
 
 ### Source checkout and platform coverage
 
