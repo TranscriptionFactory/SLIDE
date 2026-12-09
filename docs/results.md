@@ -5,8 +5,11 @@ Use the candidate directories and summary table to review a grid run. See
 
 ## Python optimizer parameters
 
-Use the [Python quick start](../README.md#python-usage) for a runnable YAML.
-If you supply both an alias and its canonical key, give them the same value.
+Start with the [shared optimizer YAML](../README.md#shared-optimizer-yaml).
+For a config you plan to use with R, Python, and Rust, write `SLIDE_iter`,
+`sampleCV_iter`, and `sampleCV_K`. Python and Rust also accept the snake-case
+names in the table. Use one spelling per setting. The defaults below are for
+Python.
 
 | Name | Type | Description | Default |
 | --- | --- | --- | --- |

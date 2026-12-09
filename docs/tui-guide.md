@@ -8,18 +8,18 @@ knockoff selection, factor diagnostics, and more.
 ## First run
 
 Follow the [Rust installation](../README.md#rust-installation) and save
-[`rust-quick.yaml`](../README.md#rust-usage) in the repository root. Start the
-dashboard there:
+[the shared `quick.yaml`](../README.md#shared-optimizer-yaml) in the repository root. Start the
+dashboard there with the Python-only line commented out:
 
 ```bash
-pixi run --locked -e rust ./target/release/slide run --tui --config rust-quick.yaml --checkpoint out/checkpoint.json
+pixi run --locked -e rust ./target/release/slide run --tui --config quick.yaml --checkpoint out/checkpoint.json
 ```
 
 For a batch job, omit `--tui` rather than running both modes. After the run,
-open `out/rust-quick/summary_table.csv` or inspect the dashboard again:
+open `out/quick/summary_table.csv` or inspect the dashboard again:
 
 ```bash
-pixi run --locked -e rust ./target/release/slide view --config rust-quick.yaml --checkpoint out/checkpoint.json --no-follow
+pixi run --locked -e rust ./target/release/slide view --config quick.yaml --checkpoint out/checkpoint.json --no-follow
 ```
 
 The remaining examples abbreviate the launch command. For Pixi source builds,

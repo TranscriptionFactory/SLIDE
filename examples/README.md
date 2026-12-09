@@ -5,9 +5,8 @@ Run the [R](../README.md#r-usage), [Python](../README.md#python-usage), and
 
 ## Input files and walkthroughs
 
-- `HIV+cytokines_X.csv`, `HIV+cytokines_y.csv`: shared Python/Rust quick-start
-  inputs; see the [Rust quickstart](../README.md#rust-usage) and
-  [Python quickstart](../README.md#python-usage).
+- `HIV+cytokines_X.csv`, `HIV+cytokines_y.csv`: binary inputs for the
+  [shared optimizer YAML](../README.md#shared-optimizer-yaml).
 - `example.ipynb`: Python walkthrough. Start the notebook with `examples/` as
   its working directory; its CSV paths are relative to that directory.
 - `Ssc_x.csv`, `SkinScore.csv`, `example_continuous.yaml`: R continuous-response

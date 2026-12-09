@@ -6,7 +6,9 @@ data. It combines LOVE overlapping clustering with knockoff-based selection.
 
 This repository provides R, Python, and Rust implementations. The original R
 package comes from [jishnu-lab/SLIDE](https://github.com/jishnu-lab/SLIDE).
-You can install each implementation independently.
+Install the implementation you want. All three use the same flat YAML format
+for the optimizer’s inputs and analysis settings. The [quick start](#quick-start)
+shows one config and how to run it with R, Python, or Rust.
 
 | Implementation | Use it for |
 | --- | --- |
@@ -104,94 +106,84 @@ candidate artifacts pending hosted Linux validation. See
 
 ## Quick start
 
-### R usage
+### Shared optimizer YAML
 
-From the repository root, fit one pair of parameters to the continuous-response example. On
-SLURM, request at least ten CPUs for the optimizer's fixed ten R workers.
-
-```r
-Sys.setenv(OPENBLAS_NUM_THREADS = 1, OMP_NUM_THREADS = 1, MKL_NUM_THREADS = 1)
-library(SLIDE)
-config <- yaml::read_yaml("examples/example_continuous.yaml")
-config$delta <- config$delta[[1]]
-config$lambda <- config$lambda[[1]]
-config$out_path <- "out/r-quick"
-config$SLIDE_iter <- 10
-config$sampleCV_iter <- 10
-checkDataParams(config)
-optimizeSLIDE(config)
-```
-
-Open `out/r-quick/summary_table.csv`. The reduced iteration counts are for
-checking the workflow. The [R walkthrough](vignettes/SLIDE.pdf) shows how to
-compare parameter settings and cross-validate a saved fit.
-
-### Rust usage
-
-From the repository root, save this example config as `rust-quick.yaml`:
+Save this as `quick.yaml` in the repository root and run the commands below
+from that directory. R and Rust resolve relative paths from the working
+directory; the Python CLI resolves paths in the YAML from the file’s directory.
 
 ```yaml
 x_path: examples/HIV+cytokines_X.csv
 y_path: examples/HIV+cytokines_y.csv
-out_path: out/rust-quick
+out_path: out/quick
 delta: [0.1]
 lambda: [0.1]
 y_factor: true
-pure_homo: true
+eval_type: auc
+pure_homo: true  # Python and Rust setting
 spec: 0.1
 fdr: 0.1
 thresh_fdr: 0.2
 SLIDE_iter: 10
+sampleCV_iter: 10
 do_interacts: true
-knockoff_backend: rust
+# knockoff_backend: python  # Uncomment for the native Python run only.
 ```
 
-Start the pipeline with the live dashboard:
+This fits one parameter pair to a binary outcome. Ten knockoff draws and ten
+screening holdouts are enough to check the workflow, not to assess stability.
+For a continuous outcome, see [the R example](examples/example_continuous.yaml).
 
-```bash
-pixi run --locked -e rust ./target/release/slide run --tui --config rust-quick.yaml --checkpoint out/checkpoint.json
+Choose **one** runner below, then open `out/quick/summary_table.csv`. To compare
+implementations, use a fresh `out_path` for each run. The runner determines
+which implementation you use. In Python and Rust, `knockoff_backend` selects
+only the knockoff engine.
+
+### R usage
+
+Read the shared YAML into an R list. On SLURM, request at least ten CPUs for
+the optimizer's fixed ten R workers.
+
+```r
+Sys.setenv(OPENBLAS_NUM_THREADS = 1, OMP_NUM_THREADS = 1, MKL_NUM_THREADS = 1)
+library(SLIDE)
+config <- yaml::read_yaml("quick.yaml")
+checkDataParams(config)
+optimizeSLIDE(config)
 ```
 
-Omit `--tui` for a headless run. After the worker reports success, open
-`out/rust-quick/summary_table.csv`. To reopen the dashboard:
-
-```bash
-pixi run --locked -e rust ./target/release/slide view --config rust-quick.yaml --checkpoint out/checkpoint.json --no-follow
-```
-
-Keep `out/checkpoint.json` for viewing or resuming the run. For a new run, pick
-a new checkpoint and output directory. Rust resolves paths from the working
-directory. See the [dashboard guide](docs/tui-guide.md) for controls and SLURM.
+The [R walkthrough](vignettes/SLIDE.pdf) shows how to compare parameter
+settings and cross-validate a saved fit.
 
 ### Python usage
 
-Save this as `python-quick.yaml` in the repository root:
-
-```yaml
-x_path: examples/HIV+cytokines_X.csv
-y_path: examples/HIV+cytokines_y.csv
-out_path: out/python-quick
-delta: [0.1]
-lambda: [0.1]
-y_factor: true
-pure_homo: true
-spec: 0.1
-fdr: 0.1
-thresh_fdr: 0.2
-niter: 10
-knockoff_backend: python
-do_interacts: true
-n_workers: 1
-```
+Uncomment `knockoff_backend: python` in `quick.yaml` to run without R:
 
 ```bash
-pixi run --locked -e default slide-py run --config python-quick.yaml
+pixi run --locked -e default slide-py run --config quick.yaml
 ```
 
-Open `out/python-quick/summary_table.csv`. Python resolves relative paths from
-the YAML file's directory. Use `--x-path`, `--y-path`, and `--out-path` to
-override them. The Rust and Python quick starts use ten knockoff draws to
-demonstrate the workflow.
+Use `--x-path`, `--y-path`, or `--out-path` to override a path on the command
+line. These overrides are relative to the working directory.
+
+### Rust usage
+
+Leave `knockoff_backend` commented out to use native Rust knockoffs.
+Start the pipeline with the live dashboard:
+
+```bash
+pixi run --locked -e rust ./target/release/slide run --tui --config quick.yaml --checkpoint out/checkpoint.json
+```
+
+Omit `--tui` for a headless run. To reopen the dashboard:
+
+```bash
+pixi run --locked -e rust ./target/release/slide view --config quick.yaml --checkpoint out/checkpoint.json --no-follow
+```
+
+Keep the checkpoint for viewing or resuming. For a new run, pick a new
+checkpoint and output directory. See the [dashboard guide](docs/tui-guide.md)
+for controls and SLURM.
 
 ## Result files and plots
 
